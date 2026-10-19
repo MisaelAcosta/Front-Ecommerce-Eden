@@ -316,7 +316,7 @@ const Recommmended = ({
 
                   <CardContent className="flex flex-col justify-around px-1 pb-0 pt-0 md:px-3">
                     <div
-                      className="relative mt-0 flex w-full cursor-pointer items-center justify-center overflow-hidden bg-white pb-1 pt-1 sm:mb-4"
+                      className="relative mt-0 flex aspect-square w-full cursor-pointer items-center justify-center overflow-hidden bg-[#eeeeee] sm:mb-4"
                       onClick={() =>
                         productSlug &&
                         navigateWithTransition(`/product/${productSlug}`)
@@ -339,10 +339,9 @@ const Recommmended = ({
                         <Image
                           src={image1}
                           alt={displayName}
-                          width={700}
-                          height={700}
+                          fill
                           unoptimized
-                          className="h-auto w-auto object-contain opacity-100 transition-all duration-300 ease-out group-hover:opacity-0 sm:max-h-102.5"
+                          className="object-contain p-3 opacity-100 transition-all duration-300 ease-out group-hover:opacity-0 lg:p-5"
                         />
                       )}
 
@@ -352,7 +351,7 @@ const Recommmended = ({
                           alt={displayName}
                           fill
                           unoptimized
-                          className="absolute inset-0 object-cover opacity-0 transition-all duration-300 ease-out group-hover:opacity-100"
+                          className="absolute inset-0 object-contain p-3 opacity-0 transition-all duration-300 ease-out group-hover:opacity-100 lg:p-5"
                         />
                       )}
 

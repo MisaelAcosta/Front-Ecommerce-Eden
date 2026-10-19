@@ -1,5 +1,6 @@
 "use client";
 
+import "@/bones/registry";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import localFont from "next/font/local";
@@ -13,8 +14,6 @@ import {
 } from "lucide-react";
 import ScrollReveal from "@/components/animation_page/scroll-reveal";
 import SmoothScroll from "@/components/animation_page/smooth-scroll";
-import { Separator } from "@/components/ui/separator";
-import { ProductCardSkeleton } from "@/components/skeleton-product";
 import { useGetCategories } from "@/api/useGetCategories";
 import { useGetCategoryProduct } from "@/api/useGetCategoryProducts";
 import type { ProductType } from "@/types/product";
@@ -32,6 +31,7 @@ import {
   PaginationContent,
   PaginationItem,
 } from "@/components/ui/pagination";
+import { Skeleton as BoneyardSkeleton } from "boneyard-js/react";
 
 /*
  * FILTROS MOVILES DEL CATALOGO
@@ -98,6 +98,30 @@ function normalizeFilterText(value: string) {
     .trim()
     .toLowerCase();
 }
+
+// PRODUCTOS DE CAPTURA: Boneyard renderiza estas tarjetas reales al construir
+// el esqueleto, sin depender de que Strapi responda durante la captura.
+const catalogCaptureProducts: ProductType[] = Array.from(
+  { length: 8 },
+  (_, index) => ({
+    id: -(index + 1),
+    productName: "PRODUCTO DEL CATÁLOGO",
+    productName2: "",
+    slug: "",
+    description: "",
+    active: true,
+    isFeatured: false,
+    newProduct: false,
+    price: 14990,
+    images: [],
+    category: null,
+    sub_category: null,
+    temp_category: null,
+    block_1: null,
+    variants: [],
+    promotions: [],
+  })
+);
 
 export default function Page() {
   // URL Y NAVEGACION
@@ -847,18 +871,6 @@ export default function Page() {
                 <SortControl />
               </div>
 
-              {/* CARGA INICIAL: skeletons con la misma grilla final para evitar saltos visuales. */}
-              {showInitialProductsLoading && (
-                <div className="grid grid-cols-2 sm:grid-cols-2 
-                lg:grid-cols-3 2xl:grid-cols-4 gap-3 md:gap-1">
-                  {Array.from({ length: 8 }).map((_, index) => (
-                    <ProductCardSkeleton
-                      key={`catalog-product-skeleton-${index}`}
-                    />
-                  ))}
-                </div>
-              )}
-
               {error && (
                 <p className="text-red-500 text-sm">
                   Error cargando productos.
@@ -867,38 +879,65 @@ export default function Page() {
 
               {/* GRILLA DE PRODUCTOS
                   Los breakpoints `md`, `xl` y `2xl` cambian cuantas tarjetas se ven por fila. */}
-              {showProducts && !error && (
-                <>
-                  <div
-                    className={`
-                      grid
-                      grid-cols-2
-                      pr-0
-                      sm:pr-0
-                      sm:grid-cols-2
-                      xl:grid-cols-3
-                      md:grid-cols-3
-                      2xl:grid-cols-4
-                      min-[1600px]:grid-cols-4
-                      gap-1
-                      sm:gap-3
-                      rounded-none
-                      flex-wrap
-                      transition-opacity duration-200
-                      ${loading ? "opacity-60" : "opacity-100"}
-                    `}
+              <>
+                  <BoneyardSkeleton
+                    name="catalog-products"
+                    loading={showInitialProductsLoading}
+                    className={
+                      showInitialProductsLoading
+                        ? "min-h-[1187px] md:min-h-[844px] xl:min-h-[1285px] 2xl:min-h-[818px]"
+                        : undefined
+                    }
+                    select="viewport"
+                    color="rgba(0,0,0,0.08)"
+                    fixture={
+                      <div className="grid grid-cols-2 gap-1 rounded-none sm:gap-3 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4">
+                        {catalogCaptureProducts.map((product) => (
+                          <ProductCard key={product.id} product={product} />
+                        ))}
+                      </div>
+                    }
+                    fallback={
+                      <div className="grid grid-cols-2 gap-1 rounded-none sm:gap-3 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4">
+                        {catalogCaptureProducts.map((product) => (
+                          <ProductCard key={product.id} product={product} />
+                        ))}
+                      </div>
+                    }
                   >
-                    {filteredProducts.length > 0 ? (
-                      filteredProducts.map((product) => (
-                        <ProductCard key={String(product.id)} product={product} />
-                      ))
-                    ) : (
-                      <p className="text-muted-foreground text-sm">
-                        No encontramos productos que coincidan con{" "}
-                        {activeCollection?.label ?? searchTerm}.
-                      </p>
+                    {showProducts && !error && (
+                      <div
+                        className={`
+                          grid
+                          grid-cols-2
+                          pr-0
+                          sm:pr-0
+                          sm:grid-cols-2
+                          xl:grid-cols-3
+                          md:grid-cols-3
+                          2xl:grid-cols-4
+                          min-[1600px]:grid-cols-4
+                          gap-1
+                          sm:gap-3
+                          rounded-none
+                          flex-wrap
+                          transition-opacity duration-200
+                          ${loading ? "opacity-60" : "opacity-100"}
+                        `}
+                      >
+                        {filteredProducts.length > 0 ? (
+                          filteredProducts.map((product) => (
+                            <ProductCard key={String(product.id)} product={product} />
+                          ))
+                        ) : (
+                          <p className="text-muted-foreground text-sm">
+                            No encontramos productos que coincidan con{" "}
+                            {activeCollection?.label ?? searchTerm}.
+                          </p>
+                        )}
+                      </div>
                     )}
-                  </div>
+                  </BoneyardSkeleton>
 
                   {/* =================================================================
                       PAGINACION DEL CATALOGO
@@ -914,7 +953,7 @@ export default function Page() {
                     Movil usa una banda oscura. Desde `md` vuelve al fondo blanco
                     y muestra solamente un borde superior para separar resultados.
                   */}
-                  {totalPages > 1 && (
+                  {showProducts && !error && totalPages > 1 && (
                     <div
                       className="
                         mt-8 bg-white px-4 py-3
@@ -1016,8 +1055,7 @@ export default function Page() {
                       </Pagination>
                     </div>
                   )}
-                </>
-              )}
+              </>
             </main>
           </div>
         </ScrollReveal>

@@ -1,9 +1,11 @@
 "use client";
 
+import "@/bones/registry";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Skeleton as BoneyardSkeleton } from "boneyard-js/react";
 import { useGetFeaturedBlock1 } from "@/api/useGetFeaturedBlock1";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 
@@ -87,6 +89,69 @@ function getMediaAlt(item: Block1Item, key: keyof Block1Item): string | null {
     : null;
 }
 
+function HeroSlideVisual({
+  mobileUrl,
+  desktopUrl,
+  mobileAlt,
+  desktopAlt,
+  title,
+  description,
+  priority = false,
+}: {
+  mobileUrl: string | null;
+  desktopUrl: string | null;
+  mobileAlt: string;
+  desktopAlt: string;
+  title: string;
+  description: string;
+  priority?: boolean;
+}) {
+  return (
+    <>
+      {mobileUrl && (
+        <div className="absolute inset-0 block sm:hidden">
+          <Image
+            src={mobileUrl}
+            alt={mobileAlt}
+            fill
+            priority={priority}
+            sizes="100vw"
+            unoptimized
+            className="object-cover object-center"
+          />
+        </div>
+      )}
+
+      {desktopUrl && (
+        <div className="absolute inset-0 hidden sm:block">
+          <Image
+            src={desktopUrl}
+            alt={desktopAlt}
+            fill
+            priority={priority}
+            sizes="100vw"
+            unoptimized
+            className="object-cover object-center"
+          />
+        </div>
+      )}
+
+      <div className="absolute inset-0 bg-black/5" />
+
+      <div className="absolute bottom-20 left-5 right-4 md:bottom-20 md:px-15">
+        <h2 className="text-3xl font-black leading-none text-white md:text-5xl">
+          {title.toUpperCase()}
+        </h2>
+        {description && (
+          <p className="mt-2 max-w-2xl text-white/90 leading-none md:text-lg lg:text-xl">
+            {description}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
 const Block1 = () => {
   const { result, loading, error } = useGetFeaturedBlock1();
   const { navigateWithTransition } = useNavigationTransition();
@@ -113,14 +178,7 @@ const Block1 = () => {
     return () => window.clearInterval(timer);
   }, [hasMultipleSlides, items.length]);
 
-  if (loading) {
-    return (
-      <div className="flex h-227.5 w-full items-center justify-center bg-white shadow-none">
-        <p className="text-gray-500">Cargando...</p>
-      </div>
-    );
-  }
-
+  const renderReady = () => {
   if (error) return <p className="text-red-500">{String(error)}</p>;
   if (!items.length) return null;
 
@@ -220,46 +278,15 @@ const Block1 = () => {
               : undefined
           }
         >
-          {finalMobileUrl && (
-            <div className="absolute inset-0 block sm:hidden">
-              <Image
-                src={finalMobileUrl}
-                alt={mobileUrl ? mobileAlt : desktopAlt}
-                fill
-                priority={activeIndex === 0}
-                sizes="100vw"
-                unoptimized
-                className="object-cover object-center"
-              />
-            </div>
-          )}
-
-          {finalDesktopUrl && (
-            <div className="absolute inset-0 hidden sm:block">
-              <Image
-                src={finalDesktopUrl}
-                alt={desktopUrl ? desktopAlt : mobileAlt}
-                fill
-                priority={activeIndex === 0}
-                sizes="100vw"
-                unoptimized
-                className="object-cover object-center"
-              />
-            </div>
-          )}
-
-          <div className="absolute inset-0 bg-black/5" />
-
-          <div className="absolute bottom-20 left-5 right-4 md:bottom-20 md:px-15">
-            <h2 className="text-3xl font-black leading-none text-white md:text-5xl">
-              {title.toUpperCase()}
-            </h2>
-            {description && (
-              <p className="mt-2 max-w-2xl text-white/90 leading-none md:text-lg lg:text-xl">
-                {description}
-              </p>
-            )}
-          </div>
+          <HeroSlideVisual
+            mobileUrl={finalMobileUrl}
+            desktopUrl={finalDesktopUrl}
+            mobileAlt={mobileUrl ? mobileAlt : desktopAlt}
+            desktopAlt={desktopUrl ? desktopAlt : mobileAlt}
+            title={title}
+            description={description}
+            priority={activeIndex === 0}
+          />
         </motion.div>
       </AnimatePresence>
 
@@ -309,6 +336,32 @@ const Block1 = () => {
         </>
       )}
     </section>
+  );
+  };
+
+  return (
+    <BoneyardSkeleton
+      name="home-hero"
+      loading={loading}
+      className="h-full w-full bg-[#ececec] [&>[data-boneyard-content]]:h-full"
+      color="rgba(0,0,0,0.08)"
+      select="viewport"
+      fixture={
+        <section className="relative h-[700px] w-full overflow-hidden bg-black sm:h-[760px] lg:h-[720px] xl:h-[820px] 2xl:h-[925px]">
+          <HeroSlideVisual
+            mobileUrl="/movil.png"
+            desktopUrl="/movil.png"
+            mobileAlt=""
+            desktopAlt=""
+            title="Productos destacados"
+            description="Descubre nuestras novedades"
+          />
+        </section>
+      }
+      fallback={<div className="h-full w-full bg-[#ececec]" />}
+    >
+      {loading ? null : renderReady()}
+    </BoneyardSkeleton>
   );
 };
 

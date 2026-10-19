@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import "@/bones/registry";
 import { useGetFeaturedProducts } from "@/api/useGetFeaturedProducts";
 import localFont from "next/font/local";
 import {
@@ -22,6 +22,7 @@ import { motion } from "motion/react";
 import { fadeUp } from "@/lib/fade-up";
 import { ProductCardSkeleton } from "@/components/skeleton-product";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
+import { Skeleton as BoneyardSkeleton } from "boneyard-js/react";
 
 // Local fonts used only by the featured products section.
 const maratypeFont = localFont({
@@ -105,6 +106,21 @@ type FeaturedProductCardData = {
   image1: string | null;
   image2: string | null;
 };
+
+const featuredCaptureProducts: FeaturedProductCardData[] = Array.from(
+  { length: 4 },
+  (_, index) => ({
+    id: -(index + 1),
+    displayName: "PRODUCTO DESTACADO",
+    secondaryName: "",
+    productSlug: "",
+    basePrice: 14990,
+    finalPrice: 14990,
+    hasDiscount: false,
+    image1: "/frog.png",
+    image2: null,
+  })
+);
 
 // Promotion helpers used to decide the final visible price.
 function isPromoActive(p: PromotionType, now = new Date()) {
@@ -246,11 +262,9 @@ function buildFeaturedProductCardData(product: ProductType): FeaturedProductCard
 function FeaturedProductCard({
   product,
   onOpenProduct,
-  showSecondaryImage,
 }: {
   product: FeaturedProductCardData;
   onOpenProduct: (slug: string) => void;
-  showSecondaryImage: boolean;
 }) {
   const {
     id,
@@ -263,8 +277,6 @@ function FeaturedProductCard({
     image1,
     image2,
   } = product;
-  const shouldShowSecondImage = showSecondaryImage && Boolean(image2);
-
   // ANCHO MOVIL DEL RIEL: cambia `basis-[76%]` para agrandar o achicar cada tarjeta de Top Ventas.
   return (
     <CarouselItem
@@ -305,9 +317,9 @@ function FeaturedProductCard({
             className="
               relative mb-3 sm:mb-4
               mt-0 w-full
-              bg-white
+              aspect-square bg-[#eeeeee]
               flex items-center justify-center overflow-hidden
-              pt-1 pb-1 cursor-pointer
+              cursor-pointer
             "
             onClick={() => onOpenProduct(productSlug)}
           >
@@ -329,13 +341,12 @@ function FeaturedProductCard({
               <Image
                 src={image1}
                 alt={displayName}
-                width={700}
-                height={700}
+                fill
                 unoptimized
                 className={`
-                  sm:max-h-102.5 h-auto w-auto object-contain
+                  object-contain p-3 lg:p-5
                   transition-opacity duration-700 ease-out
-                  ${shouldShowSecondImage ? "opacity-0" : "opacity-100 group-hover:opacity-0"}
+                  opacity-100 group-hover:opacity-0
                 `}
               />
             )}
@@ -348,9 +359,9 @@ function FeaturedProductCard({
                 unoptimized
                 className={`
                   absolute inset-0
-                  object-cover
+                  object-contain p-3 lg:p-5
                   transition-opacity duration-700 ease-out
-                  ${shouldShowSecondImage ? "opacity-100" : "opacity-0 group-hover:opacity-100"}
+                  opacity-0 group-hover:opacity-100
                 `}
               />
             )}
@@ -405,62 +416,9 @@ function FeaturedProductCard({
 const FeaturedProducts = () => {
   const { result, loading }: ResponseType = useGetFeaturedProducts();
   const { navigateWithTransition } = useNavigationTransition();
-  const [showSecondaryImages, setShowSecondaryImages] = useState(false);
-  const [isImageSwapRangeActive, setIsImageSwapRangeActive] = useState(false);
-  const featuredSectionRef = useRef<HTMLElement>(null);
-  const lastScrollY = useRef(0);
   const featuredProducts = Array.isArray(result)
     ? result.map(buildFeaturedProductCardData)
     : [];
-
-  // RANGO DE ACTIVACION: evita cambiar las fotos apenas la seccion asoma en pantalla.
-  useEffect(() => {
-    const section = featuredSectionRef.current;
-    if (!section) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const isInActiveRange = entry.isIntersecting && entry.intersectionRatio >= 0.85;
-        setIsImageSwapRangeActive(isInActiveRange);
-
-        if (!isInActiveRange) setShowSecondaryImages(false);
-      },
-      { threshold: [0, 0.85] }
-    );
-
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
-
-  // IMAGENES POR SCROLL: dentro del rango activo, bajar revela la segunda foto y subir la principal.
-  useEffect(() => {
-    lastScrollY.current = window.scrollY;
-    let animationFrame: number | null = null;
-
-    const handleScroll = () => {
-      if (animationFrame !== null) return;
-
-      animationFrame = window.requestAnimationFrame(() => {
-        const currentScrollY = window.scrollY;
-        const scrollDelta = currentScrollY - lastScrollY.current;
-
-        if (isImageSwapRangeActive && Math.abs(scrollDelta) >= 8) {
-          setShowSecondaryImages(scrollDelta > 0);
-        }
-
-        lastScrollY.current = currentScrollY;
-
-        animationFrame = null;
-      });
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      if (animationFrame !== null) window.cancelAnimationFrame(animationFrame);
-    };
-  }, [isImageSwapRangeActive]);
 
   // Keep navigation logic in one place instead of repeating it in the JSX.
   const handleOpenProduct = (slug: string) => {
@@ -470,10 +428,7 @@ const FeaturedProducts = () => {
 
   // RITMO VERTICAL DE INICIO: py-10 movil y sm:py-14 en pantallas grandes.
   return (
-    <section
-      ref={featuredSectionRef}
-      className="mx-auto max-w-[1350px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8 2xl:px-0"
-    >
+    <section className="mx-auto max-w-[1350px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8 2xl:px-0">
       <div>
         <motion.h3
           variants={fadeUp}
@@ -500,33 +455,58 @@ const FeaturedProducts = () => {
         viewport={{ once: true, amount: 0.15 }}
         custom={0.2}
       >
-        <Carousel>
-        <CarouselContent className="ml-1 md:-ml-4">
-          {loading &&
-            Array.from({ length: 4 }).map((_, index) => (
-              <CarouselItem
-                key={`featured-product-skeleton-${index}`}
-                className="basis-[76%] px-1 sm:basis-1/2 md:px-1 lg:basis-1/4"
-              >
-                <ProductCardSkeleton />
-              </CarouselItem>
-            ))}
+        <BoneyardSkeleton
+          name="home-top-ventas"
+          loading={loading}
+          className={loading ? "min-h-[331px] sm:min-h-[405px] lg:min-h-[345px]" : undefined}
+          select="viewport"
+          color="rgba(0,0,0,0.08)"
+          fixture={
+            <Carousel>
+              <CarouselContent className="ml-1 md:-ml-4">
+                {featuredCaptureProducts.map((product) => (
+                  <FeaturedProductCard
+                    key={product.id}
+                    product={product}
+                    onOpenProduct={() => {}}
+                  />
+                ))}
+              </CarouselContent>
+              <CarouselPrevious className="border-0 bg-transparent shadow-none hover:bg-transparent" />
+              <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
+            </Carousel>
+          }
+          fallback={
+            <Carousel>
+              <CarouselContent className="ml-1 md:-ml-4">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <CarouselItem
+                    key={`featured-product-skeleton-${index}`}
+                    className="basis-[76%] px-1 sm:basis-1/2 md:px-1 lg:basis-1/4"
+                  >
+                    <ProductCardSkeleton />
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+            </Carousel>
+          }
+        >
+          <Carousel>
+            <CarouselContent className="ml-1 md:-ml-4">
+              {featuredProducts.map((product) => (
+                <FeaturedProductCard
+                  key={product.id}
+                  product={product}
+                  onOpenProduct={handleOpenProduct}
+                />
+              ))}
+            </CarouselContent>
 
-          {!loading &&
-            featuredProducts.map((product) => (
-              <FeaturedProductCard
-                key={product.id}
-                product={product}
-                onOpenProduct={handleOpenProduct}
-                showSecondaryImage={showSecondaryImages}
-              />
-            ))}
-        </CarouselContent>
-
-        {/* CONTROLES DEL RIEL: sin borde ni fondo para no competir con las tarjetas. */}
-        <CarouselPrevious className="border-0 bg-transparent shadow-none hover:bg-transparent" />
-        <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
-        </Carousel>
+            {/* CONTROLES DEL RIEL: sin borde ni fondo para no competir con las tarjetas. */}
+            <CarouselPrevious className="border-0 bg-transparent shadow-none hover:bg-transparent" />
+            <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
+          </Carousel>
+        </BoneyardSkeleton>
       </motion.div>
     </section>
   );

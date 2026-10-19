@@ -1,5 +1,6 @@
 "use client";
 
+import "@/bones/registry";
 import { useGetNewProducts } from "@/api/useGetNewProduct";
 import { useEffect, useMemo, useState } from "react";
 import localFont from "next/font/local";
@@ -11,7 +12,6 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from "./ui/carousel";
-import SkeletonSchema from "./skeletonSchema";
 import type { ResponseType } from "@/types/response";
 import type { ProductType } from "@/types/product";
 import { toAbsUrl } from "@/lib/media";
@@ -21,6 +21,7 @@ import { fadeUp } from "@/lib/fade-up";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { khInterferenceRegularFont } from "@/app/(routes)/cart/components/cart-fonts";
 import { ArrowRight } from "lucide-react";
+import { Skeleton as BoneyardSkeleton } from "boneyard-js/react";
 
 // Fuente del titulo; coincide con la seccion Top Ventas.
 const khInterferenceBoldFont = localFont({
@@ -80,6 +81,13 @@ type NewProductCardData = {
   image1: string | null;
   subCategoryName: string;
 };
+
+const newProductCaptureProducts: NewProductCardData[] = [1, 2].map((id) => ({
+  id: -id,
+  productSlug: "",
+  image1: "/frog.png",
+  subCategoryName: "Nuevos productos",
+}));
 
 // Resolve product images regardless of whether Strapi returns raw arrays or relations.
 function getImagesArray(attrs: ProductAttrs): ProductImage[] {
@@ -301,46 +309,72 @@ const NewProducts = () => {
         </div>
 
         {/* RIEL: mismo gesto y proporcion movil que Top Ventas. */}
-        <Carousel
-          setApi={setCarouselApi}
-          opts={{ align: "start", slidesToScroll: 1 }}
-          className="group/carousel min-w-0"
+        <BoneyardSkeleton
+          name="home-new-products"
+          loading={loading}
+          className={
+            loading
+              ? "min-w-0 min-h-[250px] sm:min-h-[360px] lg:min-h-[392px]"
+              : "min-w-0"
+          }
+          select="viewport"
+          color="rgba(0,0,0,0.08)"
+          fixture={
+            <Carousel
+              opts={{ align: "start", slidesToScroll: 1 }}
+              className="group/carousel min-w-0"
+            >
+              <CarouselContent className="ml-1 md:-ml-4 lg:-ml-8">
+                {newProductCaptureProducts.map((product) => (
+                  <NewProductCard
+                    key={product.id}
+                    product={product}
+                    onOpenProduct={() => {}}
+                  />
+                ))}
+              </CarouselContent>
+            </Carousel>
+          }
         >
-          <CarouselContent className="ml-1 md:-ml-4 lg:-ml-8">
-            {loading && <SkeletonSchema grid={2} />}
+          <Carousel
+            setApi={setCarouselApi}
+            opts={{ align: "start", slidesToScroll: 1 }}
+            className="group/carousel min-w-0"
+          >
+            <CarouselContent className="ml-1 md:-ml-4 lg:-ml-8">
+              {newProducts.map((product) => (
+                <NewProductCard
+                  key={product.id}
+                  product={product}
+                  onOpenProduct={handleOpenProduct}
+                />
+              ))}
+            </CarouselContent>
 
-            {newProducts.map((product) => (
-              <NewProductCard
-                key={product.id}
-                product={product}
-                onOpenProduct={handleOpenProduct}
-              />
-            ))}
-          </CarouselContent>
-
-          {/* FLECHAS DEL CARRUSEL: ocultas hasta entrar al riel. Sin fondo; el borde
-              cuadrado solo aparece al posar el puntero directamente sobre el control. */}
-          <CarouselPrevious
-            variant="ghost"
-            className="
-              hidden left-2 z-20 rounded-none border border-transparent bg-transparent text-black
-              opacity-0 shadow-none pointer-events-none transition-opacity
-              hover:border-black hover:bg-transparent hover:text-black
-              group-hover/carousel:pointer-events-auto group-hover/carousel:opacity-100
-              disabled:!pointer-events-none disabled:!opacity-0 lg:flex lg:left-3
-            "
-          />
-          <CarouselNext
-            variant="ghost"
-            className="
-              hidden right-2 z-20 rounded-none border border-transparent bg-transparent text-black
-              opacity-0 shadow-none pointer-events-none transition-opacity
-              hover:border-black hover:bg-transparent hover:text-black
-              group-hover/carousel:pointer-events-auto group-hover/carousel:opacity-100
-              disabled:!pointer-events-none disabled:!opacity-0 lg:flex lg:right-3
-            "
-          />
-        </Carousel>
+            {/* FLECHAS DEL CARRUSEL: ocultas hasta entrar al riel. Sin fondo; el borde
+                cuadrado solo aparece al posar el puntero directamente sobre el control. */}
+            <CarouselPrevious
+              variant="ghost"
+              className="
+                hidden left-2 z-20 rounded-none border border-transparent bg-transparent text-black
+                opacity-0 shadow-none pointer-events-none transition-opacity
+                hover:border-black hover:bg-transparent hover:text-black
+                group-hover/carousel:pointer-events-auto group-hover/carousel:opacity-100
+                disabled:!pointer-events-none disabled:!opacity-0 lg:flex lg:left-3
+              "
+            />
+            <CarouselNext
+              variant="ghost"
+              className="
+                hidden right-2 z-20 rounded-none border border-transparent bg-transparent text-black
+                opacity-0 shadow-none pointer-events-none transition-opacity
+                hover:border-black hover:bg-transparent hover:text-black
+                group-hover/carousel:pointer-events-auto group-hover/carousel:opacity-100
+                disabled:!pointer-events-none disabled:!opacity-0 lg:flex lg:right-3
+              "
+            />
+          </Carousel>
+        </BoneyardSkeleton>
       </motion.div>
     </section>
   );

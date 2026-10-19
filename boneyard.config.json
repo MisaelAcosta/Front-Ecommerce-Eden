@@ -1,0 +1,11 @@
+{
+  "out": "./bones",
+  "breakpoints": [375, 768, 1280, 1536],
+  "skeletons": {
+    "home-hero": { "route": "/" },
+    "home-top-ventas": { "route": "/" },
+    "home-new-products": { "route": "/" },
+    "home-promotions": { "route": "/" },
+    "catalog-products": { "route": "/category/todos-los-productos" }
+  }
+}

@@ -215,7 +215,7 @@ const Navbar = () => {
         {/* Desktop: barra flotante tipo capsule inspirada en las referencias. */}
         <div className="hidden pt-4 lg:block">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6  rounded-[10px] border border-white/10 
-          bg-[rgba(82,82,82,0.76)] px-6 py-3 text-white backdrop-blur-xs">
+          bg-[rgba(34,34,34,0.76)] px-6 py-3 text-white backdrop-blur-xs">
             {/* ---- Columna izquierda desktop: enlaces de navegacion ---- */}
             <div className="min-w-0">
               <MenuList pathname={pathname} />
@@ -314,7 +314,7 @@ const Navbar = () => {
               rounded-[10px]
               border
               border-white/10
-              bg-[rgba(82,82,82,0.76)]
+              bg-[rgba(34,34,34,0.76)]
               px-3
               py-2
               text-white

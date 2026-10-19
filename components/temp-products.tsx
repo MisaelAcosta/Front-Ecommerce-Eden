@@ -1,5 +1,6 @@
 "use client";
 
+import "@/bones/registry";
 import { useGetTempProducts } from "@/api/useGetTempProducts";
 import localFont from "next/font/local";
 import SkeletonSchema from "./skeletonSchema";
@@ -12,6 +13,7 @@ import type { ProductType } from "@/types/product";
 import { motion } from "motion/react";
 import { fadeUp } from "@/lib/fade-up";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
+import { Skeleton as BoneyardSkeleton } from "boneyard-js/react";
 
 // Local fonts used only by the temp products section.
 const maratypeFont = localFont({
@@ -95,6 +97,18 @@ type TempProductCardData = {
   image1: string | null;
   image2: string | null;
 };
+
+const promotionCaptureProducts: TempProductCardData[] = [1, 2].map((id) => ({
+  id: -id,
+  displayName: "PRODUCTO EN PROMOCIÓN",
+  secondaryName: "",
+  productSlug: "",
+  basePrice: 19990,
+  finalPrice: 14990,
+  hasDiscount: true,
+  image1: "/frog.png",
+  image2: null,
+}));
 
 // Promotion helpers used to decide the final visible price.
 function isPromoActive(p: PromotionType, now = new Date()) {
@@ -357,9 +371,27 @@ const TempProducts = () => {
         viewport={{ once: true, amount: 0.15 }}
         custom={0.2}
       >
-        {loading && <SkeletonSchema grid={2} />}
-
-        {!loading && (
+        <BoneyardSkeleton
+          name="home-promotions"
+          loading={loading}
+          className={
+            loading ? "min-h-[866px] md:min-h-[427px] lg:min-h-[602px]" : undefined
+          }
+          select="viewport"
+          color="rgba(0,0,0,0.08)"
+          fixture={
+            <div className="grid gap-8 lg:gap-3 md:grid-cols-2">
+              {promotionCaptureProducts.map((product) => (
+                <TempProductCard
+                  key={product.id}
+                  product={product}
+                  onOpenProduct={() => {}}
+                />
+              ))}
+            </div>
+          }
+          fallback={<SkeletonSchema grid={2} />}
+        >
           <div className="grid gap-8 lg:gap-3 md:grid-cols-2">
             {tempProducts.map((product) => (
               <TempProductCard
@@ -369,7 +401,7 @@ const TempProducts = () => {
               />
             ))}
           </div>
-        )}
+        </BoneyardSkeleton>
       </motion.div>
     </section>
   );

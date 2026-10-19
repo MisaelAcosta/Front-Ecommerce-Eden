@@ -1,0 +1,71 @@
+{
+  "breakpoints": {
+    "375": {
+      "name": "home-new-products",
+      "viewportWidth": 343,
+      "width": 343,
+      "height": 250,
+      "bones": [
+        [
+          2.3324,
+          0,
+          72.777,
+          250,
+          8
+        ],
+        [
+          77.4417,
+          0,
+          72.777,
+          250,
+          8
+        ]
+      ]
+    },
+    "768": {
+      "name": "home-new-products",
+      "viewportWidth": 720,
+      "width": 720,
+      "height": 360,
+      "bones": [
+        [
+          -1.6667,
+          0,
+          50,
+          360,
+          8
+        ],
+        [
+          49.4444,
+          0,
+          50,
+          360,
+          8
+        ]
+      ]
+    },
+    "1280": {
+      "name": "home-new-products",
+      "viewportWidth": 816,
+      "width": 816,
+      "height": 392,
+      "bones": [
+        [
+          -1.9608,
+          0,
+          48.0392,
+          392,
+          8
+        ],
+        [
+          50,
+          0,
+          48.0392,
+          392,
+          8
+        ]
+      ]
+    }
+  },
+  "_hash": "24df643dbb949261aa84642df6f60ee0"
+}

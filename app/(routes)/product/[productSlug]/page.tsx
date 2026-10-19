@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useGetProductBySlug } from "@/api/getProductBySlug";
 import { useGetVariant } from "@/api/getVariant";
 import ScrollReveal from "@/components/animation_page/scroll-reveal";
@@ -23,7 +22,6 @@ type ProductPageItem = ProductType & {
 export default function Page() {
   // NAVEGACION Y SLUG
   // `productSlug` viene de la URL /product/[productSlug] y define que producto se consulta.
-  const router = useRouter();
   const params = useParams();
   const { productSlug } = params as { productSlug: string };
 
@@ -57,22 +55,6 @@ export default function Page() {
           lg:max-w-none lg:px-0 lg:py-0
         "
       >
-        {/* VOLVER AL CATALOGO: usa la categoria actual para conservar el contexto del producto. */}
-        <button
-          type="button"
-          title="Volver al catálogo"
-          aria-label="Volver al catálogo"
-          onClick={() =>
-            router.push(
-              `/category/${product.category?.slug ?? "todos-los-productos"}`
-            )
-          }
-          className="absolute left-4 top-20 z-30 grid size-10 place-items-center
-           text-black  sm:left-12 sm:top-22 lg:left-18 lg:top-26 lg:hidden"
-        >
-          <ArrowLeft size={19} strokeWidth={1.8} />
-        </button>
-
         {/* FICHA PRINCIPAL: galeria, informacion, variantes, favoritos y carrito. */}
         <ScrollReveal delay={0.08}>
           <InfoProduct product={product} variantsData={variantsResult ?? []} />

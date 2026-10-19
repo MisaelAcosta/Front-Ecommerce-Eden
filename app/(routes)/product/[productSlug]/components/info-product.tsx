@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import localFont from "next/font/local";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -11,8 +12,9 @@ import { formatPrice } from "@/lib/formatPrice";
 import { ProductType } from "@/types/product";
 import { VariantType } from "@/types/variant";
 import { PromotionType } from "@/types/promotion";
-import { Heart, Minus, Plus } from "lucide-react";
+import { ArrowLeft, Heart, Minus, Plus } from "lucide-react";
 import { useLoved } from "@/hooks/use-loved";
+import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { toast } from "sonner";
 
 import { ImageZoom } from "@/components/ui/shadcn-io/image-zoom";
@@ -63,16 +65,6 @@ type ImageLike = {
 };
 
 type ImageInput = ImageLike | ImageLike[] | null | undefined;
-
-// PROPORCION DE GALERIA
-// Strapi entrega el ancho y alto originales de cada archivo. En escritorio esta
-// proporcion evita franjas vacias al mostrar una foto horizontal o vertical.
-function getImageAspectRatio(image: ImageLike) {
-  const width = Number(image.width ?? 0);
-  const height = Number(image.height ?? 0);
-
-  return width > 0 && height > 0 ? `${width} / ${height}` : "1 / 1";
-}
 
 /* ----------------------- helpers de promociones ----------------------- */
 
@@ -125,6 +117,7 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
   // CARRITO Y NOTIFICACIONES
   // `addItem` guarda la linea de compra; las notificaciones se conservan para flujos de variantes.
   const { addItem } = useCart();
+  const { navigateWithTransition } = useNavigationTransition();
   const { notifySelectVariant, notifyProductWithoutVariants } =
     useCartNotification();
   // CANTIDAD Y FAVORITOS
@@ -293,6 +286,14 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
     slug: product.slug,
   };
 
+  // RUTA DE LA FICHA: la categoria principal conserva el contexto del catalogo.
+  // Algunos productos antiguos solo tienen subcategoria, por lo que se usa como respaldo.
+  const breadcrumbCategory =
+    product.category?.categoryName ?? product.sub_category?.categoryName ?? "Productos";
+  const breadcrumbCategorySlug = product.category?.slug ?? "todos-los-productos";
+  const handleBackToCatalog = () =>
+    navigateWithTransition(`/category/${breadcrumbCategorySlug}`);
+
   return (
     // CONTENEDOR DE FICHA
     // `lg:max-w-none` permite ocupar todo el ancho de escritorio en vez de centrar la ficha.
@@ -303,7 +304,46 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
       <div className="grid gap-9 lg:grid-cols-2 
       lg:gap-0">
         {/* COLUMNA IZQUIERDA: CARRUSEL */}
-        <div className="pt-0 md:pt-15 lg:pt-8 xl:pt-15">
+        <div className="pt-17 md:pt-15 lg:pt-8 xl:pt-20">
+          <div className="mb-3 flex items-center gap-1 px-4 md:px-8 lg:px-0">
+            {/* FLECHA DE RETORNO MÓVIL: queda junto a la ruta para volver a la
+                categoría actual. Se oculta en escritorio, donde no se necesita. */}
+            <button
+              type="button"
+              title="Volver al catálogo"
+              aria-label="Volver al catálogo"
+              onClick={handleBackToCatalog}
+              className="grid size-8 shrink-0 place-items-center text-black transition-colors hover:text-black/55 lg:hidden"
+            >
+              <ArrowLeft size={18} strokeWidth={1.8} />
+            </button>
+
+            <nav
+              aria-label="Ruta del producto"
+              className={`${khInterferenceLightFont.className}
+              flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] lg:text-[15px]
+              uppercase tracking-wide text-black/60`}
+            >
+              <Link
+                href="/category/todos-los-productos"
+                className="transition-colors hover:text-black/70"
+              >
+                Catálogo
+              </Link>
+              <span aria-hidden="true">&gt;</span>
+              <Link
+                href={`/category/${breadcrumbCategorySlug}`}
+                className="transition-colors hover:text-black/70"
+              >
+                {breadcrumbCategory}
+              </Link>
+              <span aria-hidden="true">&gt;</span>
+              <span aria-current="page" className="text-black/55">
+                {product.productName}
+              </span>
+            </nav>
+          </div>
+
           {images.length === 0 ? (
             <div className="text-centerpy-8 text-muted-foreground">
               No hay imágenes disponibles.
@@ -320,29 +360,18 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
                 <CarouselContent className="lg:-ml-0">
                   {images.map((img, index) => (
                     <CarouselItem key={img.id ?? index} className="lg:pl-0">
-                      {/* MARCO DE FOTO
-                          En movil se mantienen proporciones fijas para estabilidad.
-                          En escritorio `--product-image-aspect` usa el archivo real
-                          de Strapi, por lo que la foto ocupa su alto correcto. */}
+                      {/* MARCO DE FOTO: formato 1:1 para que todas las diapositivas
+                          mantengan la misma altura, sin importar el archivo de origen. */}
                       <div
-                        style={
-                          {
-                            "--product-image-aspect": getImageAspectRatio(img),
-                          } as CSSProperties
-                        }
                         className="
                           flex w-full items-center justify-center
-                          overflow-hidden
-                          aspect-[3.5/5] bg-black/5
-                          sm:aspect-[5/6]
-                          lg:aspect-[var(--product-image-aspect)] lg:bg-[#ececec]
+                          aspect-square overflow-hidden bg-[#ececec]
                         "
                       >
                         <ImageZoom className="h-full w-full">
                           {/* IMAGEN PRINCIPAL
                               - `object-contain` evita que se recorte el archivo original.
-                              - El marco de escritorio toma la proporcion original de cada foto,
-                                por eso no agrega franjas vacias a imagenes horizontales o verticales.
+                              - El marco siempre es 1:1 para no alterar la altura del carrusel.
                               - `object-center` centra el modelo; se puede cambiar por `object-bottom`
                                 o `object-top` si alguna foto necesita otro encuadre. */}
                           <Image
@@ -430,12 +459,12 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
         lg:max-w-[560px] lg:justify-self-center lg:px-6 lg:pt-12
         xl:max-w-[600px] xl:pl-30 xl:pr-0 xl:pt-30">
           {/* CABECERA: titulo/subtitulo a la izquierda y stock/precio a la derecha. */}
-          <div className="flex items-start justify-between gap-5 px-1 md:px-0">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 px-1 md:px-0">
             <div className="min-w-0">
               <h1
                 className={`${khInterferenceRegularFont.className}
-                  text-3xl leading-none tracking-[0]
-                  sm:text-5xl lg:text-[48px] xl:text-[66px]`}
+                  break-words text-3xl leading-[0.92] tracking-[0]
+                  sm:text-5xl lg:text-[clamp(2rem,3.4vw,3rem)] xl:text-[clamp(2.25rem,3.4vw,3.25rem)]`}
               >
                 {product.productName}
               </h1>
@@ -491,7 +520,7 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
           {/* DESCRIPCION: el encabezado se oculta en desktop para seguir la ficha compacta. */}
           <section className="space-y-2 px-1 md:px-0">
             
-            <p className={`${khInterferenceLightFont.className} text-[13px] 
+            <p className={`${khInterferenceLightFont.className} text-[11px] 
             leading-relaxed text-black/65 lg:max-w-[400px]
             lg:text-[12px] lg:leading-[1.18] lg:uppercase xl:text-[14px]`}>
               {product.description}
@@ -499,13 +528,14 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
           </section>
 
           {/* ESPECIFICACIONES: bordes superior/inferior y texto tecnico en mayusculas desde desktop. */}
-          <section className="mt-6 space-y-2 border-y border-black/30 px-1 py-4 md:px-0 lg:mt-7 lg:space-y-0">
+          <section className="mt-6 space-y-2 border-y border-black/30 
+          px-1 py-4 md:px-0 lg:mt-7 lg:space-y-0">
             <h3
               className={`${khInterferenceRegularFont.className} text-2xl leading-none tracking-[0] lg:hidden`}
             >
               
             </h3>
-            <p className={`${khInterferenceLightFont.className} text-[13px] 
+            <p className={`${khInterferenceLightFont.className} text-[11px] 
             leading-relaxed text-black/65 whitespace-pre-line
             lg:text-[12px] lg:leading-[1.45] lg:uppercase xl:text-[14px]`}>
               {specsToShow}
