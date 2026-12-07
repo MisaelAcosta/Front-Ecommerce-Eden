@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { strapiAdminFetch } from "@/lib/strapi-admin";
 
-const STRAPI_URL = process.env.STRAPI_URL ?? "http://localhost:1338";
+const STRAPI_URL = process.env.STRAPI_URL ?? process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:1338";
 
 type StrapiMeUser = {
   id?: number;
@@ -138,10 +138,10 @@ export async function GET() {
     return NextResponse.json({ ok: true, orders }, { status: 200 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "No se pudieron cargar los pedidos";
-    console.error("/api/profile/orders error:", message);
+
 
     return NextResponse.json(
-      { ok: false, error: message, orders: [] },
+      { ok: false, error: "No se pudo completar la solicitud.", orders: [] },
       { status: 500 }
     );
   }

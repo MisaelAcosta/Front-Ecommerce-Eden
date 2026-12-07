@@ -1,5 +1,6 @@
 // components/data/actions/password-actions.ts
 "use server";
+import { actionGuard } from "@/lib/security";
 
 const STRAPI_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL ??
@@ -22,6 +23,7 @@ export async function forgotPasswordAction(
   }
 
   try {
+    await actionGuard("forgot");
     const res = await fetch(`${STRAPI_URL}/api/auth/forgot-password`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -31,10 +33,10 @@ export async function forgotPasswordAction(
     const raw = await res.text();
 
     if (!res.ok) {
-      console.log("forgot-password:", res.status, raw);
+
       return {
-        ok: false,
-        message: "No se pudo enviar el correo. Intenta nuevamente.",
+        ok: true,
+        message: "Si el correo existe, te enviaremos un enlace de recuperación.",
       };
     }
 
@@ -43,7 +45,7 @@ export async function forgotPasswordAction(
       message: "Si el correo existe, te enviaremos un enlace de recuperación.",
     };
   } catch (e) {
-    console.error("forgotPasswordAction error:", e);
+
     return { ok: false, message: "Error inesperado. Intenta nuevamente." };
   }
 }

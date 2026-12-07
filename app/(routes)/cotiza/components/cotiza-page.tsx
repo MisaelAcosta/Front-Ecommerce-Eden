@@ -24,6 +24,7 @@ import {
 } from "./cotiza-fonts";
 
 type QuoteResult = {
+  quoteToken: string;
   fileId: string;
   fileName: string | null;
   quoteId: string | null;
@@ -497,6 +498,7 @@ export default function CotizaPage() {
         unitPrice: totalPrice,
         qty: 1,
         printQuote: {
+          quoteToken: quote.quoteToken,
           fileName: quote.fileName ?? fileName,
           fileId: quote.fileId,
           quoteId: quote.quoteId,

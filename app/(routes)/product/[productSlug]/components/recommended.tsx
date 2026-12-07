@@ -3,7 +3,7 @@
 import Image from "next/image";
 import localFont from "next/font/local";
 import { useGetFeaturedProducts } from "@/api/useGetFeaturedProducts";
-import { getCategoryRecommended } from "@/api/getCategoryRecommend";
+import { useCategoryRecommended } from "@/api/getCategoryRecommend";
 import {
   Carousel,
   CarouselContent,
@@ -201,7 +201,7 @@ const Recommmended = ({
   const {
     result: categoryResult,
     loading: loadingCategory,
-  }: ResponseType = getCategoryRecommended(categorySlug);
+  }: ResponseType = useCategoryRecommended(categorySlug);
 
   // ESTADO DE CARGA
   // El skeleton se mantiene hasta que ambas fuentes respondan.

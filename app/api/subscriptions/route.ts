@@ -1,3 +1,4 @@
+import { guard,jsonBody,failure } from "@/lib/security";
 import { NextResponse } from "next/server";
 import { strapiAdminFetch } from "@/lib/strapi-admin";
 
@@ -9,12 +10,13 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: Request) {
   try {
+    await guard(request, "subscribe", 5);
     // Normaliza el valor antes de validar y guardar: evita duplicados por mayusculas
     // o espacios, por ejemplo "Correo@Ejemplo.com" vs "correo@ejemplo.com".
-    const body = (await request.json()) as { email?: unknown };
+    const body = await jsonBody<{ email?: unknown }>(request, 2048);
     const email = String(body?.email ?? "").trim().toLowerCase();
 
-    if (!EMAIL_PATTERN.test(email)) {
+    if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
       return NextResponse.json(
         { ok: false, error: "Ingresa un correo valido." },
         { status: 400 }
@@ -28,7 +30,7 @@ export async function POST(request: Request) {
     );
 
     if ((existing.data ?? []).length > 0) {
-      return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
+      return NextResponse.json({ ok: true }, { status: 200 });
     }
 
     // Crea el registro en la coleccion Suscripciones de Strapi mediante el token
@@ -38,14 +40,6 @@ export async function POST(request: Request) {
       body: JSON.stringify({ data: { email } }),
     });
 
-    return NextResponse.json({ ok: true, duplicate: false }, { status: 201 });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo guardar el correo.";
-    console.error("/api/subscriptions error:", message);
-
-    return NextResponse.json(
-      { ok: false, error: "No pudimos registrar tu correo. Intenta nuevamente." },
-      { status: 500 }
-    );
-  }
+    return NextResponse.json({ ok: true }, { status: 200 });
+  } catch(error) { return failure(error); }
 }

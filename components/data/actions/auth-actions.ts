@@ -1,5 +1,6 @@
 // components/data/actions/auth-actions.ts
 "use server";
+import { actionGuard } from "@/lib/security";
 
 import { cookies } from "next/headers";
 import type {
@@ -37,14 +38,14 @@ export async function registerUserAction(
   prevState: RegisterState,
   formData: FormData
 ): Promise<RegisterState> {
-  console.log("▶ registerUserAction");
+
 
   const email = formData.get("email")?.toString().trim();
   const password = formData.get("password")?.toString();
   const confirmPassword = formData.get("confirm_password")?.toString();
 
   if (!email || !password || !confirmPassword) {
-    console.log("Faltan campos en el registro");
+
     return {
       ok: false,
       message: "Completa todos los campos.",
@@ -52,16 +53,18 @@ export async function registerUserAction(
   }
 
   if (password !== confirmPassword) {
-    console.log("Las contraseñas no coinciden");
+
     return {
       ok: false,
       message: "Las contraseñas no coinciden.",
     };
   }
 
-  const username = email.split("@")[0] || email;
+  if (password.length < 12 || new TextEncoder().encode(password).length > 72 || email.length > 254) return {ok:false,message:"Usa una contraseña de al menos 12 caracteres (máximo 72 bytes)."};
+  const username = email;
 
   try {
+    await actionGuard("auth");
     const res = await fetch(`${STRAPI_URL}/api/auth/local/register`, {
       method: "POST",
       headers: {
@@ -71,27 +74,24 @@ export async function registerUserAction(
     });
 
     const raw = await res.text();
-    console.log("Raw response registro Strapi:", res.status, raw);
+
 
     let data: StrapiAuthResponse | null = null;
     try {
       data = raw ? (JSON.parse(raw) as StrapiAuthResponse) : null;
-    } catch (e) {
-      console.error("No se pudo parsear JSON en registro:", e);
+    } catch {
+
     }
 
     if (!res.ok) {
-      console.log("Strapi respondió error en registro:", res.status, data);
-      const msg =
-        (data as StrapiAuthError)?.error?.message ??
-        "No se pudo crear la cuenta. Intenta nuevamente.";
+
       return {
         ok: false,
-        message: msg,
+        message: "No se pudo completar la solicitud. Revisa los datos o intenta más tarde.",
       };
     }
 
-    console.log("Usuario registrado correctamente en Strapi");
+
 
     // Mensaje para confirmación por correo.
     return {
@@ -99,8 +99,8 @@ export async function registerUserAction(
       message:
         "Cuenta creada correctamente. Te enviamos un correo para confirmar tu cuenta. Revisa tu bandeja de entrada.",
     };
-  } catch (error) {
-    console.error("Error inesperado en registerUserAction:", error);
+  } catch {
+
     return {
       ok: false,
       message: "Error inesperado. Intenta nuevamente.",
@@ -117,13 +117,13 @@ export async function loginUserAction(
   prevState: LoginState,
   formData: FormData
 ): Promise<LoginState> {
-  console.log("▶ loginUserAction");
+
 
   const identifier = formData.get("identifier")?.toString().trim();
   const password = formData.get("password")?.toString();
 
   if (!identifier || !password) {
-    console.log("Faltan campos en el login");
+
     return {
       ok: false,
       message: "Completa correo y contraseña.",
@@ -131,6 +131,7 @@ export async function loginUserAction(
   }
 
   try {
+    await actionGuard("auth");
     const res = await fetch(`${STRAPI_URL}/api/auth/local`, {
       method: "POST",
       headers: {
@@ -140,35 +141,26 @@ export async function loginUserAction(
     });
 
     const raw = await res.text();
-    console.log("Raw response login Strapi:", res.status, raw);
+
 
     let data: StrapiAuthResponse | null = null;
     try {
       data = raw ? (JSON.parse(raw) as StrapiAuthResponse) : null;
-    } catch (e) {
-      console.error("No se pudo parsear JSON en login:", e);
+    } catch {
+
     }
 
     if (!res.ok) {
-      console.log("Strapi respondió error en login:", res.status, data);
 
-      const rawMsg = (data as StrapiAuthError)?.error?.message ?? "";
-      let msg = "Credenciales inválidas. Intenta nuevamente.";
-
-      // Mensaje especial si Strapi indica un email sin confirmar.
-      if (rawMsg.toLowerCase().includes("confirm")) {
-        msg =
-          "Debes confirmar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.";
-      }
 
       return {
         ok: false,
-        message: msg,
+        message: "No se pudo completar la solicitud. Revisa los datos o intenta más tarde.",
       };
     }
 
     if (!data || !("jwt" in data) || !data.jwt) {
-    console.log("No vino jwt en la respuesta de login");
+
       return {
         ok: false,
         message: "No se pudo iniciar sesión. Intenta nuevamente.",
@@ -179,18 +171,19 @@ export async function loginUserAction(
     cookieStore.set("jwt", data.jwt, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: 60 * 60,
     });
 
-    console.log("Login correcto y cookie seteada");
+
 
     return {
       ok: true,
       message: "Sesión iniciada correctamente.",
     };
-  } catch (error) {
-    console.error("Error inesperado en loginUserAction:", error);
+  } catch {
+
     return {
       ok: false,
       message: "Error inesperado. Intenta nuevamente.",

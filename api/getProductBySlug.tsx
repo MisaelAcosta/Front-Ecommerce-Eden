@@ -15,8 +15,8 @@ useEffect(() => {
             setLoading(false)
 
         }
-        catch (error: any) {
-            setError(error)
+        catch (error: unknown) {
+            setError(error instanceof Error ? error.message : "Error")
             setLoading(false)
         }
 

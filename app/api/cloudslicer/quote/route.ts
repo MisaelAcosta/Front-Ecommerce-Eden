@@ -1,3 +1,5 @@
+import { guard, failure, HttpError, identifier, jsonBody, signReceipt } from "@/lib/security";
+import { getCurrentUser } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import {
   cloudSlicerFetch,
@@ -55,8 +57,11 @@ function calculateElectricityCost(printTimeSeconds: number | null) {
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as QuoteRequestBody;
-    const fileId = String(body.fileId ?? "").trim();
+    await guard(request, "slicer-quote", 6, true);
+    const customer = await getCurrentUser();
+    if (!customer) throw new HttpError(401, "Inicia sesión para cotizar.");
+    const body = await jsonBody<QuoteRequestBody>(request);
+    const fileId = identifier(body.fileId);
 
     if (!fileId) {
       return NextResponse.json(
@@ -78,7 +83,7 @@ export async function POST(request: Request) {
 
     const printability = parsePrintability(printabilityRaw);
 
-    if (printability.fitsPrinter === false) {
+    if (printability.fitsPrinter !== true) {
       return NextResponse.json({
         ok: true,
         quote: {
@@ -177,9 +182,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({
-      ok: true,
-      quote: {
+    const quote = {
         fileId,
         quoteId: parsedQuote.quoteId,
         currency: parsedQuote.currency ?? "CLP",
@@ -208,12 +211,7 @@ export async function POST(request: Request) {
             : finalQuoteRaw === createdQuoteRaw
             ? []
             : ["Cotizacion obtenida desde el registro final de CloudSlicer."],
-      },
-    });
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "No se pudo cotizar el archivo.";
-
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
-  }
+    };
+    return NextResponse.json({ok:true, quote:{...quote, quoteToken: signReceipt("quote", {...quote, customerId:customer.id}, 86400)}});
+  } catch (error: unknown) { return failure(error); }
 }

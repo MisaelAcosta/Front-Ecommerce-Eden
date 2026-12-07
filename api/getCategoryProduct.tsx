@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useState } from "react";
+import type { ProductType } from "@/types/product";
 
 export function useGetCategoryProduct(slugParam: string | string[]) {
   // 1) Normalizá el slug
@@ -11,7 +12,7 @@ export function useGetCategoryProduct(slugParam: string | string[]) {
 )}&populate[images]=true&populate[category]=true&populate[sub_category]=true&populate[temp_category]=true`;
 
 
-  const [result, setResult] = useState<any[]>([]);
+  const [result, setResult] = useState<ProductType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -21,8 +22,8 @@ export function useGetCategoryProduct(slugParam: string | string[]) {
         const res = await fetch(url);
         const json = await res.json();
         setResult(json?.data ?? []);
-      } catch (e: any) {
-        setError(e?.message ?? "Error");
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : "Error");
       } finally {
         setLoading(false);
       }

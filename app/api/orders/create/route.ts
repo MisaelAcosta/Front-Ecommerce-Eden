@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { guard, jsonBody, failure, HttpError, signReceipt, verifyReceipt, text, email } from "@/lib/security";
+import { getShippingCost } from "@/lib/shipping";
 // app/api/orders/create/route.ts
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -136,7 +139,7 @@ type OrderImprimePayload = {
 };
 
 function nowCommerceOrder() {
-  return `EDEN-${Date.now()}`;
+  return `EDEN-${randomUUID()}`;
 }
 
 function getMarkupMultiplier(rawPrintCost: number) {
@@ -165,7 +168,7 @@ async function getCustomerIdFromJwtCookie(): Promise<number | null> {
 
   if (!jwt) return null;
 
-  const STRAPI_URL = process.env.STRAPI_URL ?? "http://localhost:1338";
+  const STRAPI_URL = process.env.STRAPI_URL ?? process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:1338";
   const res = await fetch(`${STRAPI_URL}/api/users/me?fields[0]=id`, {
     headers: { Authorization: `Bearer ${jwt}` },
     cache: "no-store",
@@ -179,7 +182,21 @@ async function getCustomerIdFromJwtCookie(): Promise<number | null> {
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json()) as CreateOrderBody;
+    await guard(req, "create-order", 10);
+    const body = await jsonBody<CreateOrderBody>(req);
+    if (!body || !Array.isArray(body.items) || body.items.length > 30 || !body.step02 || !body.step03) throw new HttpError(400, "Pedido invalido.");
+    body.step02.name = text(body.step02.name, 120);
+    body.step02.email = email(body.step02.email);
+    body.step02.rutBody = text(body.step02.rutBody, 9);
+    body.step02.rutDv = text(body.step02.rutDv, 1);
+    body.step02.phoneRest = text(body.step02.phoneRest, 9);
+    body.step03.region = text(body.step03.region, 100);
+    body.step03.comuna = text(body.step03.comuna, 100);
+    body.step03.calle = text(body.step03.calle, 200);
+    body.step03.numero = text(body.step03.numero, 30);
+    body.step03.depto = text(body.step03.depto ?? "", 50, false);
+    body.step03.nota = text(body.step03.nota ?? "", 500, false);
+
 
     if (!body?.items?.length) {
       return NextResponse.json(
@@ -190,6 +207,58 @@ export async function POST(req: Request) {
 
     const commerceOrder = nowCommerceOrder();
     const customerId = await getCustomerIdFromJwtCookie();
+    let trustedSubtotal = 0;
+    const quantities = new Map<number, number>();
+    for (const item of body.items) {
+      if (!item || !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 50) throw new HttpError(400, "Cantidad invalida.");
+      if (item.printQuote) {
+        const incoming = item.printQuote;
+        const signed = verifyReceipt("quote", incoming.quoteToken || "");
+        if (!customerId || signed.customerId !== customerId || signed.fileId !== incoming.fileId || signed.fitsPrinter !== true) throw new HttpError(403, "Cotizacion invalida. Vuelve a cotizar.");
+        const base = Number(signed.basePrice);
+        if (!Number.isSafeInteger(base) || base <= 0) throw new HttpError(400, "Cotizacion invalida.");
+        const prices = {none: 0, basic: 5000, advanced: 15000};
+        if (!Object.prototype.hasOwnProperty.call(prices, incoming.postProcess)) throw new HttpError(400, "Postprocesado invalido.");
+        const postProcessPrice = prices[incoming.postProcess];
+        const modelPrice = base * (base <= 3000 ? 4 : 3);
+        const safeLink = (value: string | null) => {
+          if (!value) return null;
+          const url = new URL(text(value, 1000));
+          if (!["https:", "http:"].includes(url.protocol)) throw new HttpError(400, "Enlace invalido.");
+          return url.toString();
+        };
+        item.printQuote = {
+          ...incoming, ...signed,
+          fileName: text(signed.fileName, 200), basePrice: base,
+          modelPrice, postProcessPrice, totalPrice: modelPrice + postProcessPrice,
+          postProcess: incoming.postProcess, postProcessLabel: {none:"Sin post procesado",basic:"Basico",advanced:"Avanzado"}[incoming.postProcess],
+          selectedColor: text(incoming.selectedColor, 40),
+          quality: "standard", qualityLabel: "Calidad estandar",
+          referenceLink: safeLink(incoming.referenceLink),
+          postProcessReferenceLink: safeLink(incoming.postProcessReferenceLink),
+          scalePercent: 100,
+        } as PrintQuoteSnapshot;
+        item.unitPrice = modelPrice + postProcessPrice;
+        item.variantId = -1; item.variantName = "Imprime";
+        item.productName = "Impresion personalizada"; item.imageUrl = "/cotiza/miniatura.png"; item.sku = null;
+      } else {
+        if (!Number.isSafeInteger(item.variantId) || item.variantId <= 0) throw new HttpError(400, "Variante invalida.");
+        const quantity = (quantities.get(item.variantId) || 0) + item.qty;
+        quantities.set(item.variantId, quantity);
+        const result = await strapiAdminFetch<{data:Array<{id:number;price:number;active:boolean;stock:number|null;sku:string;variantName:string;product?:{productName:string}}>}>(`/api/variants?filters[id][$eq]=${item.variantId}&status=published&fields[0]=price&fields[1]=active&fields[2]=stock&fields[3]=sku&fields[4]=variantName&populate[product][fields][0]=productName`);
+        const variant = result.data?.[0];
+        if (!variant || !variant.active || !Number.isFinite(Number(variant.price)) || Number(variant.price) <= 0 || (variant.stock !== null && Number(variant.stock) < quantity)) throw new HttpError(409, "Producto no disponible.");
+        item.unitPrice = Math.round(Number(variant.price));
+        item.variantName = variant.variantName; item.productName = variant.product?.productName || variant.variantName;
+        item.sku = variant.sku; item.imageUrl = "";
+      }
+      trustedSubtotal += item.unitPrice * item.qty;
+    }
+    body.subtotal = trustedSubtotal;
+    body.shippingCost = getShippingCost(body.step03.region, body.step03.comuna).cost;
+    body.total = body.subtotal + body.shippingCost;
+    if (!Number.isSafeInteger(body.total) || body.total <= 0 || body.total > 10000000) throw new HttpError(400, "Total invalido.");
+
 
     const phone = `+569${String(body.step02.phoneRest || "")
       .replace(/\D/g, "")
@@ -233,7 +302,7 @@ export async function POST(req: Request) {
       orderPayload.data.customer = customerId;
     }
 
-    console.log("ORDER PAYLOAD", JSON.stringify(orderPayload, null, 2));
+
 
     const createdOrder = await strapiAdminFetch<
       StrapiSingleResponse<CreatedOrderData>
@@ -242,15 +311,12 @@ export async function POST(req: Request) {
       body: JSON.stringify(orderPayload),
     });
 
-    console.log("ORDER CREATED", JSON.stringify(createdOrder, null, 2));
+
 
     const orderId = createdOrder?.data?.id;
     const orderDocumentId = createdOrder?.data?.documentId;
 
-    console.log("ORDER IDS", {
-      orderId,
-      orderDocumentId,
-    });
+
 
     if (!orderId || !orderDocumentId) {
       return NextResponse.json(
@@ -293,10 +359,7 @@ export async function POST(req: Request) {
         itemPayload.data.variant = variantId;
       }
 
-      console.log(
-        `ORDER ITEM PAYLOAD [${i}]`,
-        JSON.stringify(itemPayload, null, 2)
-      );
+
 
       const createdItem = await strapiAdminFetch<
         StrapiSingleResponse<CreatedOrderItemData>
@@ -305,10 +368,7 @@ export async function POST(req: Request) {
         body: JSON.stringify(itemPayload),
       });
 
-      console.log(
-        `ORDER ITEM CREATED [${i}]`,
-        JSON.stringify(createdItem, null, 2)
-      );
+
 
       const createdItemId = createdItem?.data?.id;
 
@@ -364,10 +424,7 @@ export async function POST(req: Request) {
           },
         };
 
-        console.log(
-          `ORDER IMPRIME PAYLOAD [${i}]`,
-          JSON.stringify(orderImprimePayload, null, 2)
-        );
+
 
         const createdOrderImprime = await strapiAdminFetch<
           StrapiSingleResponse<CreatedOrderImprimeData>
@@ -376,10 +433,7 @@ export async function POST(req: Request) {
           body: JSON.stringify(orderImprimePayload),
         });
 
-        console.log(
-          `ORDER IMPRIME CREATED [${i}]`,
-          JSON.stringify(createdOrderImprime, null, 2)
-        );
+
 
         if (!createdOrderImprime?.data?.id) {
           throw new Error(`No se pudo crear OrderImprime en indice ${i}`);
@@ -387,11 +441,10 @@ export async function POST(req: Request) {
       }
     }
 
-    console.log("ORDER ITEM IDS", createdItemIds);
-    console.log(
-      "RELATION TEST OK: se omitió temporalmente el update final de order_items para probar relación directa desde OrderItem -> Order"
-    );
 
+
+
+    (await cookies()).set("eden_checkout", signReceipt("checkout", {documentId:orderDocumentId,commerceOrder,email:body.step02.email}), {httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:86400});
     return NextResponse.json(
       {
         ok: true,
@@ -402,13 +455,5 @@ export async function POST(req: Request) {
       },
       { status: 200 }
     );
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Error creando orden";
-    console.error("/api/orders/create error:", message);
-
-    return NextResponse.json(
-      { ok: false, error: message },
-      { status: 500 }
-    );
-  }
+  } catch(error) { return failure(error); }
 }

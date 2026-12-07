@@ -1,5 +1,6 @@
 // components/data/actions/password-reset-actions.ts
 "use server";
+import { actionGuard } from "@/lib/security";
 
 const STRAPI_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL ??
@@ -27,8 +28,8 @@ export async function resetPasswordAction(
     return { ok: false, message: "Completa ambos campos." };
   }
 
-  if (password.length < 6) {
-    return { ok: false, message: "La contraseña debe tener al menos 6 caracteres." };
+  if (password.length < 12 || new TextEncoder().encode(password).length > 72) {
+    return { ok: false, message: "La contraseña debe tener al menos 12 caracteres (máximo 72 bytes)." };
   }
 
   if (password !== passwordConfirmation) {
@@ -36,6 +37,7 @@ export async function resetPasswordAction(
   }
 
   try {
+    await actionGuard("reset");
     const res = await fetch(`${STRAPI_URL}/api/auth/reset-password`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -49,7 +51,7 @@ export async function resetPasswordAction(
     const raw = await res.text();
 
     if (!res.ok) {
-      console.log("reset-password:", res.status, raw);
+
       return {
         ok: false,
         message: "No se pudo restablecer la contraseña. El enlace puede haber expirado.",
@@ -61,7 +63,7 @@ export async function resetPasswordAction(
       message: "Contraseña actualizada correctamente. Ya puedes iniciar sesión.",
     };
   } catch (e) {
-    console.error("resetPasswordAction error:", e);
+
     return { ok: false, message: "Error inesperado. Intenta nuevamente." };
   }
 }

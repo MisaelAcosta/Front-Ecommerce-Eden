@@ -7,10 +7,10 @@ import type { ResponseType } from "@/types/response";
 const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 // Export exacto como lo pediste.
-export const getCategoryRecommended = (categorySlug?: string): ResponseType => {
+export const useCategoryRecommended = (categorySlug?: string): ResponseType => {
   const [result, setResult] = useState<ProductType[] | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<any>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!categorySlug) {
@@ -42,7 +42,7 @@ export const getCategoryRecommended = (categorySlug?: string): ResponseType => {
         setResult(items);
       } catch (err) {
         console.error("Error fetching category products", err);
-        setError(err);
+        setError(err instanceof Error ? err.message : "Error");
         setResult([]);
       } finally {
         setLoading(false);

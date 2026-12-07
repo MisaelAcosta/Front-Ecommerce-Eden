@@ -1,3 +1,4 @@
+import "server-only";
 export const STRAPI_URL = process.env.NEXT_PUBLIC_STRAPI_URL ?? "";
 
 export function getStrapiMedia(path?: string | null) {

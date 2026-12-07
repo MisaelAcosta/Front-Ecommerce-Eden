@@ -14,8 +14,8 @@ export function useGetFeaturedBlock2() {
                 console.log("Resultado Block1:", json);
                 setResult(json.data)
                 setLoading(false)
-            } catch (error: any) {
-                setError(error)
+            } catch (error: unknown) {
+                setError(error instanceof Error ? error.message : "Error")
                 setLoading(false)
             }
         })()

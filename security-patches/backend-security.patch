@@ -1,0 +1,600 @@
+--- a/config/database.ts
++++ b/config/database.ts
+@@ -35,7 +35,7 @@
+           ? {
+               rejectUnauthorized: env.bool(
+                 'DATABASE_SSL_REJECT_UNAUTHORIZED',
+-                false
++                true
+               ),
+             }
+           : false,
+@@ -67,4 +67,4 @@
+       acquireConnectionTimeout: env.int('DATABASE_CONNECTION_TIMEOUT', 60000),
+     },
+   };
+-};
+\ No newline at end of file
++};
+--- a/config/middlewares.ts
++++ b/config/middlewares.ts
+@@ -10,10 +10,11 @@
+           'media-src': ["'self'", 'data:', 'blob:', 'res.cloudinary.com'],
+           upgradeInsecureRequests: null,}}}
+   },
+-  'strapi::cors',
++  { name: 'strapi::cors', config: { origin: (process.env.FRONTEND_URL || 'http://localhost:3000').split(','), credentials: true } },
+   'strapi::poweredBy',
+   'strapi::query',
+-  'strapi::body',
++  { name: 'strapi::body', config: { jsonLimit: '128kb', formLimit: '32kb', textLimit: '32kb', formidable: { maxFileSize: 10 * 1024 * 1024 } } },
++  'global::eden-security',
+   'strapi::session',
+   'strapi::favicon',
+   'strapi::public',
+--- a/config/plugins.ts
++++ b/config/plugins.ts
+@@ -1,6 +1,7 @@
+ // config/plugins.ts
+ 
+ export default ({ env }) => ({
++  "users-permissions": { config: { jwt: { expiresIn: "1h" }, register: { allowedFields: [] } } },
+   "order-dashboard": {
+     enabled: true,
+     resolve: "./src/plugins/order-dashboard",
+@@ -10,6 +11,10 @@
+     config: {
+       provider: "nodemailer",
+       providerOptions: {
++        disableFileAccess: true,
++        disableUrlAccess: true,
++        requireTLS: true,
++        tls: { rejectUnauthorized: true },
+         host: env("SMTP_HOST", "smtp.gmail.com"),
+         port: env.int("SMTP_PORT", 587),
+         auth: {
+--- a/package.json
++++ b/package.json
+@@ -14,14 +14,16 @@
+     "start": "strapi start",
+     "strapi": "strapi",
+     "upgrade": "npx @strapi/upgrade latest",
+-    "upgrade:dry": "npx @strapi/upgrade latest --dry"
++    "upgrade:dry": "npx @strapi/upgrade latest --dry",
++    "prebuild": "node scripts/check-security-version.cjs",
++    "prestart": "node scripts/check-security-version.cjs"
+   },
+   "dependencies": {
+-    "@strapi/plugin-cloud": "5.23.4",
+-    "@strapi/plugin-users-permissions": "5.23.4",
+-    "@strapi/provider-email-nodemailer": "^5.32.0",
+-    "@strapi/provider-upload-cloudinary": "^5.39.0",
+-    "@strapi/strapi": "5.23.4",
++    "@strapi/plugin-cloud": "5.65.0",
++    "@strapi/plugin-users-permissions": "5.65.0",
++    "@strapi/provider-email-nodemailer": "5.65.0",
++    "@strapi/provider-upload-cloudinary": "5.65.0",
++    "@strapi/strapi": "5.65.0",
+     "better-sqlite3": "11.3.0",
+     "fs-extra": "^10.0.0",
+     "lucide-react": "^1.17.0",
+--- /dev/null
++++ b/scripts/check-security-version.cjs
+@@ -0,0 +1,3 @@
++const version=require('@strapi/strapi/package.json').version;
++const [major,minor,patch]=version.split('.').map(Number);
++if(major!==5||minor<65||!Number.isFinite(patch)){console.error('Security gate: install Strapi >=5.65.0 in the 5.x line and regenerate package-lock.json. Installed: '+version);process.exit(1);}
+--- /dev/null
++++ b/src/api/account/controllers/account.ts
+@@ -0,0 +1,21 @@
++const strings=["nombre","rut","telefono","region","comuna","calle","numero","depto","nota"];
++const booleans=["notifyWhatsapp","notifyEmail"];
++export default {
++ async profile(ctx) {
++  const user=ctx.state.user;
++  if(!user||user.blocked) return ctx.unauthorized();
++  const body=ctx.request.body;
++  if(!body||typeof body!=="object"||Array.isArray(body))return ctx.badRequest("Datos invalidos.");
++  const allowed=new Set([...strings,...booleans]);
++  if(Object.keys(body).some(k=>!allowed.has(k)))return ctx.badRequest("Campo no permitido.");
++  const data:Record<string,string|boolean>={};
++  for(const key of strings) {
++   if(!(key in body))continue;
++   if(typeof body[key]!=="string"||body[key].length>(key==="nota"?500:200))return ctx.badRequest("Datos invalidos.");
++   data[key]=body[key].trim();
++  }
++  for(const key of booleans)if(key in body){if(typeof body[key]!=="boolean")return ctx.badRequest("Datos invalidos.");data[key]=body[key];}
++  await strapi.db.query("plugin::users-permissions.user").update({where:{id:user.id},data});
++  ctx.body={ok:true};
++ }
++};
+--- /dev/null
++++ b/src/api/account/routes/account.ts
+@@ -0,0 +1 @@
++export default {routes:[{method:"PUT",path:"/account/profile",handler:"account.profile",config:{auth:{scope:["plugin::users-permissions.user.me"]}}}]};
+--- a/src/api/order/controllers/order.ts
++++ b/src/api/order/controllers/order.ts
+@@ -1,3 +1,4 @@
++import { createHmac } from "node:crypto";
+ /**
+  * order controller
+  */
+@@ -92,31 +93,36 @@
+     .filter(Boolean)
+     .join("\n");
+ 
+-  const htmlItems = itemLines.length
+-    ? itemLines.map((line) => `<li>${line.replace(/^- /, "")}</li>`).join("")
+-    : "<li>Sin articulos registrados</li>";
+-
+-  const html = `
+-    <div style="font-family:Arial,sans-serif;line-height:1.5;color:#111">
+-      <h2>Nueva venta confirmada en Eden</h2>
+-      <p><strong>Pedido:</strong> ${orderId}</p>
+-      <p><strong>Fecha pago:</strong> ${paidAt}</p>
+-      <p><strong>Cliente:</strong> ${order.customerName || "Sin nombre"}</p>
+-      <p><strong>Telefono:</strong> ${order.phone || "Sin telefono"}</p>
+-      <p><strong>Direccion:</strong> ${address || "Sin direccion"}</p>
+-      <h3>Articulos</h3>
+-      <ul>${htmlItems}</ul>
+-      <p><strong>Subtotal:</strong> ${formatClp(order.subtotal)}</p>
+-      <p><strong>Envio:</strong> ${formatClp(order.shippingCost)}</p>
+-      <p><strong>Total pagado:</strong> ${formatClp(order.total)}</p>
+-      ${order.nota ? `<p><strong>Nota:</strong> ${order.nota}</p>` : ""}
+-    </div>
+-  `;
++  const escape = (value: string) => value.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
++  const html = '<pre style="white-space:pre-wrap;font-family:Arial,sans-serif">' + escape(text) + '</pre>';
+ 
+   return { subject: `Nueva venta Eden - ${orderId}`, text, html };
+ }
+ 
+ export default factories.createCoreController('api::order.order', ({ strapi }) => ({
++
++  async confirmPayment(ctx) {
++    const documentId = String(ctx.params.documentId || "");
++    const token = ctx.request.body?.token;
++    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(documentId) || typeof token !== "string" || !/^[a-zA-Z0-9_-]{1,256}$/.test(token)) return ctx.badRequest("Datos invalidos.");
++    const base = process.env.FLOW_API_BASE?.replace(/\/$/, "");
++    if (!base || !["https://www.flow.cl/api","https://sandbox.flow.cl/api","https://api.flow.cl"].includes(base) || !process.env.FLOW_API_KEY || !process.env.FLOW_SECRET_KEY) return ctx.throw(503, "Pago no configurado.");
++    const params = {apiKey: process.env.FLOW_API_KEY, token};
++    const source = Object.keys(params).sort().map(k => k + params[k]).join("");
++    const signature = createHmac("sha256", process.env.FLOW_SECRET_KEY).update(source).digest("hex");
++    const query = new URLSearchParams({...params, s:signature});
++    const response = await fetch(base + "/payment/getStatus?" + query, {signal:AbortSignal.timeout(15000),redirect:"error"});
++    if (!response.ok) return ctx.throw(502, "No se pudo verificar el pago.");
++    const payment = await response.json() as {status:number;commerceOrder:string;amount:number;currency:string};
++    await strapi.db.transaction(async ({ trx }) => {
++      const rows = await trx("orders").where({document_id:documentId}).forUpdate();
++      const order = rows.find(row => row.published_at) || rows[0];
++      if (!order || order.flow_token !== token || payment.commerceOrder !== order.commerce_order || Number(payment.amount) !== Number(order.total) || Number(order.total)<=0 || payment.currency !== "CLP" || Number(payment.status)!==2) ctx.throw(409,"El pago no coincide con el pedido.");
++      if (order.status_order !== "PAID") await trx("orders").where({document_id:documentId}).update({status_order:"PAID",paid_at:new Date()});
++    });
++    // A failed email returns an error, allowing the provider to retry. Payment remains paid.
++    return strapi.controller("api::order.order").sendSaleEmail(ctx, async () => {});
++  },
+   async sendSaleEmail(ctx) {
+     const documentId = String(ctx.params?.documentId || "");
+ 
+@@ -124,6 +130,8 @@
+       return ctx.badRequest("Falta documentId");
+     }
+ 
++    return strapi.db.transaction(async ({ trx }) => {
++    await trx("orders").where({document_id:documentId}).forUpdate();
+     const order = await strapi.db.query("api::order.order").findOne({
+       where: { documentId },
+       populate: {
+@@ -159,11 +167,9 @@
+ 
+     const sentAt = new Date().toISOString();
+ 
+-    await strapi.db.query("api::order.order").update({
+-      where: { documentId },
+-      data: { saleEmailSentAt: sentAt },
+-    });
++    await trx("orders").where({document_id:documentId}).update({sale_email_sent_at:sentAt});
+ 
+     ctx.body = { ok: true, sentAt };
++    });
+   },
+ }));
+--- /dev/null
++++ b/src/api/order/routes/payment.ts
+@@ -0,0 +1 @@
++export default {routes:[{method:"POST",path:"/orders/:documentId/confirm-payment",handler:"order.confirmPayment"}]};
+--- a/src/api/variant/content-types/variant/schema.json
++++ b/src/api/variant/content-types/variant/schema.json
+@@ -62,7 +62,8 @@
+       "type": "relation",
+       "relation": "oneToMany",
+       "target": "api::order-item.order-item",
+-      "mappedBy": "variant"
++      "mappedBy": "variant",
++      "private": true
+     }
+   }
+ }
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,20 +1,12 @@
+-// import type { Core } from '@strapi/strapi';
+-
+ export default {
+-  /**
+-   * An asynchronous register function that runs before
+-   * your application is initialized.
+-   *
+-   * This gives you an opportunity to extend code.
+-   */
+-  register(/* { strapi }: { strapi: Core.Strapi } */) {},
+-
+-  /**
+-   * An asynchronous bootstrap function that runs before
+-   * your application gets started.
+-   *
+-   * This gives you an opportunity to set up your data model,
+-   * run jobs, or perform some special logic.
+-   */
+-  bootstrap(/* { strapi }: { strapi: Core.Strapi } */) {},
++ register() {
++   if (process.env.NODE_ENV !== "production") return;
++   for (const name of ["EDEN_INTERNAL_SECRET","ADMIN_JWT_SECRET","JWT_SECRET"]) {
++     if (!process.env[name] || process.env[name].length < 32) throw new Error("Missing or weak security configuration: " + name);
++   }
++   for (const name of ["FRONTEND_URL","RATE_LIMIT_REDIS_REST_URL","RATE_LIMIT_REDIS_REST_TOKEN"]) {
++     if (!process.env[name]) throw new Error("Missing security configuration: " + name);
++   }
++ },
++ bootstrap() {},
+ };
+--- /dev/null
++++ b/src/middlewares/eden-security.ts
+@@ -0,0 +1,72 @@
++import { createHash, timingSafeEqual } from "node:crypto";
++const local = new Map<string,{count:number;until:number}>();
++const catalogs = new Set(["products","variants","categories","sub-categories","temp-categories","block1s","block2s","globals","abouts"]);
++const auth = new Set(["/api/auth/local","/api/auth/local/register","/api/auth/forgot-password","/api/auth/reset-password","/api/auth/change-password","/api/auth/email-confirmation","/api/auth/send-email-confirmation"]);
++function internal(ctx) {
++ const expected=process.env.EDEN_INTERNAL_SECRET || "";
++ const actual=String(ctx.get("x-eden-internal") || "");
++ return expected.length>=32 && Buffer.byteLength(actual)===Buffer.byteLength(expected) && timingSafeEqual(Buffer.from(actual),Buffer.from(expected));
++}
++async function throttle(ctx,bucket,max,seconds) {
++ const header=process.env.TRUSTED_CLIENT_IP_HEADER;
++ const ip=header ? String(ctx.get(header)||"shared") : "shared";
++ const key="eden:backend:"+createHash("sha256").update(bucket+":"+ip).digest("hex");
++ const endpoint=process.env.RATE_LIMIT_REDIS_REST_URL,token=process.env.RATE_LIMIT_REDIS_REST_TOKEN;
++ let count;
++ if(endpoint&&token) {
++  try {
++   if(new URL(endpoint).protocol!=="https:")throw new Error();
++   const res=await fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(["EVAL","local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n","1",key,String(seconds)]),signal:AbortSignal.timeout(3000)});
++   const result=await res.json() as {result?:number;error?:unknown};
++   if(!res.ok||result.error||!Number.isInteger(result.result))throw new Error();
++   count=result.result;
++  }catch{ctx.throw(503,"Servicio temporalmente no disponible.");}
++ } else {
++  if(process.env.NODE_ENV==="production")ctx.throw(503,"Servicio temporalmente no disponible.");
++  const now=Date.now();for(const[k,v]of local)if(v.until<=now)local.delete(k);
++  const entry=local.get(key)||{count:0,until:now+seconds*1000};count=++entry.count;local.set(key,entry);
++ }
++ if(count>max){ctx.set("Retry-After",String(seconds));ctx.throw(429,"Demasiadas solicitudes.");}
++}
++export default () => async (ctx,next) => {
++ const path=ctx.path;
++ if(/%|\\|\/\/|\/\.\.?\//.test(path))ctx.throw(400,"Ruta invalida.");
++ const normal=path.replace(/\/+$/,"").toLowerCase();
++ if(normal!==path && (normal.startsWith("/api")||normal.startsWith("/admin")))ctx.throw(400,"Ruta invalida.");
++ if(normal.startsWith("/api/")) {
++  // Block legacy query oracles even before upgrading the framework.
++  const query=JSON.stringify(ctx.query||{}).toLowerCase();
++  if(/resetpasswordtoken|confirmationtoken|createdby|updatedby|publishedby|"where"|"password"|"lookup"/.test(query))ctx.throw(400,"Consulta no permitida.");
++  const trusted=internal(ctx);
++  if(!trusted) {
++   if(auth.has(normal)) {
++    await throttle(ctx,"auth",10,300);
++    if(normal.endsWith("/register")||normal.endsWith("/forgot-password")||normal.endsWith("/send-email-confirmation")) await throttle(ctx,"email",5,600);
++    if(["/api/auth/local/register","/api/auth/reset-password","/api/auth/change-password"].includes(normal)) {
++     const password=ctx.request.body?.password;
++     if(typeof password!=="string"||password.length<12||Buffer.byteLength(password)>72)ctx.throw(400,"La contraseña debe tener al menos 12 caracteres y máximo 72 bytes.");
++    }
++    if(normal.endsWith("/register")) {
++     const {username,email,password}=ctx.request.body||{};ctx.request.body={username,email,password};
++    }
++   } else if(normal==="/api/users/me"&&ctx.method==="GET") {
++    await throttle(ctx,"me",120,60);
++    if (ctx.query.populate) ctx.throw(400,"Consulta no permitida.");
++   } else if(normal==="/api/account/profile"&&ctx.method==="PUT") {
++    await throttle(ctx,"profile",20,60);
++   } else {
++    const collection=normal.split("/")[2];
++    if(!["GET","HEAD","OPTIONS"].includes(ctx.method)||!catalogs.has(collection))ctx.throw(403,"Acceso no permitido.");
++    await throttle(ctx,"catalog",300,60);
++   }
++  }
++ }
++ if(/^\/admin\/(login|forgot-password|reset-password|register|register-admin)$/.test(normal))await throttle(ctx,"admin-auth",5,300);
++ // Never expose SMTP send/test or template editing while investigating the incident.
++ if(normal.startsWith("/email") || (normal.startsWith("/users-permissions/email") && ctx.method !== "GET") || normal.startsWith("/order-dashboard/mailbox") || normal.startsWith("/content-type-builder/"))ctx.throw(403,"Funcionalidad restringida.");
++ try {await next();} catch(error) {
++  if((error as {status?:number}).status>=500){ctx.status=500;ctx.body={error:{status:500,message:"No se pudo completar la solicitud."}};return;}
++  throw error;
++ }
++ if(normal.startsWith("/api/"))ctx.set("Cache-Control","no-store");
++};
+--- a/src/plugins/order-dashboard/strapi-server.js
++++ b/src/plugins/order-dashboard/strapi-server.js
+@@ -390,68 +390,6 @@
+   return currentOrder ? compactOrder(currentOrder) : null;
+ };
+ 
+-const sendMailboxCampaign = async ({ html, recipients, subject }) => {
+-  for (const recipient of recipients) {
+-    await strapi.plugin('email').service('email').send({
+-      to: recipient.email,
+-      subject,
+-      html,
+-    });
+-  }
+-};
+-
+-const getCampaignDateParts = ({ scheduledAt, scheduledDateValue, scheduledTime }) => {
+-  if (scheduledDateValue) {
+-    const [year, month, day] = String(scheduledDateValue).split('-').map((value) => Number(value));
+-
+-    return {
+-      scheduledDay: day || scheduledAt.getDate(),
+-      scheduledMonth: month || scheduledAt.getMonth() + 1,
+-      scheduledYear: year || scheduledAt.getFullYear(),
+-      scheduledTime: scheduledTime || `${String(scheduledAt.getHours()).padStart(2, '0')}:${String(scheduledAt.getMinutes()).padStart(2, '0')}`,
+-    };
+-  }
+-
+-  return {
+-    scheduledDay: scheduledAt.getDate(),
+-    scheduledMonth: scheduledAt.getMonth() + 1,
+-    scheduledYear: scheduledAt.getFullYear(),
+-    scheduledTime: scheduledTime || `${String(scheduledAt.getHours()).padStart(2, '0')}:${String(scheduledAt.getMinutes()).padStart(2, '0')}`,
+-  };
+-};
+-
+-const createMailboxCampaignHistory = async ({
+-  audienceTab,
+-  fileName,
+-  recipientIds,
+-  recipients,
+-  scheduledAt,
+-  scheduledDateValue,
+-  scheduledTime,
+-  selectionMode,
+-  status,
+-  subject,
+-}) => {
+-  const dateParts = getCampaignDateParts({ scheduledAt, scheduledDateValue, scheduledTime });
+-
+-  return strapi.db.query('api::mailbox-campaign.mailbox-campaign').create({
+-    data: {
+-      campaignName: subject,
+-      subject,
+-      scheduledAt,
+-      ...dateParts,
+-      audienceTab,
+-      selectionMode,
+-      recipientCount: recipients.length,
+-      recipientIds,
+-      recipientEmails: recipients.map((recipient) => recipient.email),
+-      fileName,
+-      status,
+-      sentAt: status === 'sent' ? new Date() : null,
+-    },
+-  });
+-};
+-
+ module.exports = () => ({
+   controllers: {
+     orders: {
+@@ -624,118 +562,10 @@
+         };
+       },
+       async sendCampaign(ctx) {
+-        const body = ctx.request.body || {};
+-        const html = String(body.html || '').trim();
+-        const subject = String(body.subject || 'Promocion Eden').trim();
+-        const scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : null;
+-        const scheduledDateValue = String(body.scheduledDateValue || '').trim();
+-        const scheduledTime = String(body.scheduledTime || '').trim();
+-        const audienceTab = ['clients', 'subscribed'].includes(body.audienceTab) ? body.audienceTab : 'clients';
+-        const selectionMode = String(body.selectionMode || 'Seleccionados').trim();
+-        const fileName = String(body.fileName || '').trim();
+-        const recipientIds = Array.isArray(body.recipientIds)
+-          ? body.recipientIds.map((id) => Number(id)).filter(Boolean)
+-          : [];
+-
+-        if (!html) {
+-          return ctx.badRequest('Debes seleccionar un archivo HTML para enviar.');
+-        }
+-
+-        if (recipientIds.length === 0) {
+-          return ctx.badRequest('Debes seleccionar al menos un cliente.');
+-        }
+-
+-        if (!scheduledAt || Number.isNaN(scheduledAt.getTime())) {
+-          return ctx.badRequest('Debes seleccionar una fecha y hora valida.');
+-        }
+-
+-        const users = await strapi.db.query('plugin::users-permissions.user').findMany({
+-          where: {
+-            id: { $in: recipientIds },
+-            blocked: { $ne: true },
+-          },
+-          limit: 1000,
+-        });
+-        const recipients = users.filter((user) => user.email);
+-
+-        if (recipients.length === 0) {
+-          return ctx.badRequest('No hay correos validos para enviar.');
+-        }
+-
+-        if (scheduledAt && scheduledAt.getTime() > Date.now()) {
+-          const delay = Math.min(scheduledAt.getTime() - Date.now(), 2147483647);
+-          const campaignHistory = await createMailboxCampaignHistory({
+-            audienceTab,
+-            fileName,
+-            recipientIds,
+-            recipients,
+-            scheduledAt,
+-            scheduledDateValue,
+-            scheduledTime,
+-            selectionMode,
+-            status: 'scheduled',
+-            subject,
+-          });
+-
+-          setTimeout(() => {
+-            sendMailboxCampaign({ html, recipients, subject })
+-              .then(() =>
+-                strapi.db.query('api::mailbox-campaign.mailbox-campaign').update({
+-                  where: { id: campaignHistory.id },
+-                  data: {
+-                    status: 'sent',
+-                    sentAt: new Date(),
+-                  },
+-                })
+-              )
+-              .catch((error) => {
+-                strapi.log.error('No se pudo enviar campana programada desde buzon.', error);
+-                return strapi.db.query('api::mailbox-campaign.mailbox-campaign').update({
+-                  where: { id: campaignHistory.id },
+-                  data: {
+-                    status: 'failed',
+-                    errorMessage: error instanceof Error ? error.message : String(error),
+-                  },
+-                });
+-              });
+-          }, delay);
+-
+-          ctx.body = {
+-            data: {
+-              id: campaignHistory.id,
+-              documentId: campaignHistory.documentId,
+-              scheduled: true,
+-              scheduledAt: scheduledAt.toISOString(),
+-              total: recipients.length,
+-            },
+-          };
+-          return;
+-        }
+-
+-        await sendMailboxCampaign({ html, recipients, subject });
+-        const campaignHistory = await createMailboxCampaignHistory({
+-          audienceTab,
+-          fileName,
+-          recipientIds,
+-          recipients,
+-          scheduledAt,
+-          scheduledDateValue,
+-          scheduledTime,
+-          selectionMode,
+-          status: 'sent',
+-          subject,
+-        });
+-
+-        ctx.body = {
+-          data: {
+-            id: campaignHistory.id,
+-            documentId: campaignHistory.documentId,
+-            scheduled: false,
+-            total: recipients.length,
+-          },
+-        };
+-      },
+-    },
++        return ctx.forbidden('Las campañas están deshabilitadas durante la recuperación de seguridad.');
++      },
++    },
++
+     metrics: {
+       async findSummary(ctx) {
+         const requestedMonth = getMonthBounds(ctx.query?.year, ctx.query?.month);
+@@ -864,7 +694,7 @@
+           path: '/orders',
+           handler: 'orders.findPaid',
+           config: {
+-            policies: ['admin::isAuthenticatedAdmin'],
++            policies: ['admin::isAuthenticatedAdmin', (ctx) => Boolean(ctx.state.user?.roles?.some((role) => role.code === 'strapi-super-admin'))],
+           },
+         },
+         {
+@@ -872,7 +702,7 @@
+           path: '/orders/:id/complete-shipping',
+           handler: 'orders.completeShipping',
+           config: {
+-            policies: ['admin::isAuthenticatedAdmin'],
++            policies: ['admin::isAuthenticatedAdmin', (ctx) => Boolean(ctx.state.user?.roles?.some((role) => role.code === 'strapi-super-admin'))],
+           },
+         },
+         {
+@@ -880,7 +710,7 @@
+           path: '/orders/:id/completed',
+           handler: 'orders.markCompleted',
+           config: {
+-            policies: ['admin::isAuthenticatedAdmin'],
++            policies: ['admin::isAuthenticatedAdmin', (ctx) => Boolean(ctx.state.user?.roles?.some((role) => role.code === 'strapi-super-admin'))],
+           },
+         },
+         {
+@@ -888,7 +718,7 @@
+           path: '/warehouse',
+           handler: 'warehouse.findInventory',
+           config: {
+-            policies: ['admin::isAuthenticatedAdmin'],
++            policies: ['admin::isAuthenticatedAdmin', (ctx) => Boolean(ctx.state.user?.roles?.some((role) => role.code === 'strapi-super-admin'))],
+           },
+         },
+         {
+@@ -896,7 +726,7 @@
+           path: '/warehouse/:variantDocumentId',
+           handler: 'warehouse.saveInventoryRow',
+           config: {
+-            policies: ['admin::isAuthenticatedAdmin'],
++            policies: ['admin::isAuthenticatedAdmin', (ctx) => Boolean(ctx.state.user?.roles?.some((role) => role.code === 'strapi-super-admin'))],
+           },
+         },
+         {
+@@ -904,7 +734,7 @@
+           path: '/mailbox/recipients',
+           handler: 'mailbox.findRecipients',
+           config: {
+-            policies: ['admin::isAuthenticatedAdmin'],
++            policies: ['admin::isAuthenticatedAdmin', (ctx) => Boolean(ctx.state.user?.roles?.some((role) => role.code === 'strapi-super-admin'))],
+           },
+         },
+         {
+@@ -912,7 +742,7 @@
+           path: '/mailbox/send',
+           handler: 'mailbox.sendCampaign',
+           config: {
+-            policies: ['admin::isAuthenticatedAdmin'],
++            policies: ['admin::isAuthenticatedAdmin', (ctx) => Boolean(ctx.state.user?.roles?.some((role) => role.code === 'strapi-super-admin'))],
+           },
+         },
+         {
+@@ -920,7 +750,7 @@
+           path: '/metrics',
+           handler: 'metrics.findSummary',
+           config: {
+-            policies: ['admin::isAuthenticatedAdmin'],
++            policies: ['admin::isAuthenticatedAdmin', (ctx) => Boolean(ctx.state.user?.roles?.some((role) => role.code === 'strapi-super-admin'))],
+           },
+         },
+         {
+@@ -928,7 +758,7 @@
+           path: '/metrics/goals',
+           handler: 'metrics.saveGoal',
+           config: {
+-            policies: ['admin::isAuthenticatedAdmin'],
++            policies: ['admin::isAuthenticatedAdmin', (ctx) => Boolean(ctx.state.user?.roles?.some((role) => role.code === 'strapi-super-admin'))],
+           },
+         },
+       ],

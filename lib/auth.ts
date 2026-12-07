@@ -1,3 +1,4 @@
+import "server-only";
 // lib/auth.ts
 import { cookies } from "next/headers";
 
@@ -54,7 +55,7 @@ export async function getCurrentUserWithProfile(): Promise<EdenUserWithProfile |
     });
 
     if (!res.ok) {
-      console.log("/api/users/me respondió:", res.status, await res.text());
+
       return null;
     }
 
@@ -80,7 +81,7 @@ export async function getCurrentUserWithProfile(): Promise<EdenUserWithProfile |
       },
     };
   } catch (error) {
-    console.error("Error en getCurrentUserWithProfile:", error);
+
     return null;
   }
 }

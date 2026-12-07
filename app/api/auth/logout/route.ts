@@ -1,7 +1,9 @@
 // app/api/auth/logout/route.ts
+import { sameOrigin, failure } from "@/lib/security";
 import { NextResponse } from "next/server";
 
-export async function POST() {
+export async function POST(req: Request) {
+  try { sameOrigin(req.headers); } catch(error) { return failure(error); }
   const res = NextResponse.json({ ok: true });
 
   // Borrar cookie jwt
@@ -13,5 +15,6 @@ export async function POST() {
     maxAge: 0,
   });
 
+  res.cookies.set("eden_checkout", "", {path:"/",httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",maxAge:0});
   return res;
 }

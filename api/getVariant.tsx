@@ -1,3 +1,4 @@
+import type { VariantType } from "@/types/variant";
 // src/api/getVariant.tsx
 import { useEffect, useState } from "react";
 
@@ -15,7 +16,7 @@ export function useGetVariant(productSlug: string | string[]) {
     `&populate[1]=promotions` +
     `&populate[2]=product`;
 
-  const [result, setResult] = useState<any[] | null>(null);
+  const [result, setResult] = useState<VariantType[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
 
@@ -26,8 +27,8 @@ export function useGetVariant(productSlug: string | string[]) {
         const res = await fetch(url);
         const json = await res.json();
         setResult(json.data ?? []);
-      } catch (err: any) {
-        setError(err?.message ?? "Error al cargar variantes");
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Error al cargar variantes");
       } finally {
         setLoading(false);
       }

@@ -1,8 +1,9 @@
+import { guard, jsonBody, failure } from "@/lib/security";
 // app/api/profile/route.ts
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-const STRAPI_URL = process.env.STRAPI_URL ?? "http://localhost:1338";
+const STRAPI_URL = process.env.STRAPI_URL ?? process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:1338";
 
 type StrapiMeUser = {
   id?: number;
@@ -115,7 +116,7 @@ export async function GET() {
 
     if (!meRes.ok) {
       return NextResponse.json(
-        { ok: true, profile: null, account: null, detail: meText },
+        { ok: true, profile: null, account: null, detail: undefined },
         { status: 200 }
       );
     }
@@ -156,7 +157,7 @@ export async function GET() {
 
     return NextResponse.json({ ok: true, profile, account }, { status: 200 });
   } catch (err: unknown) {
-    console.error("Error inesperado en GET /api/profile:", err);
+
     return NextResponse.json(
       { ok: true, profile: null, account: null },
       { status: 200 }
@@ -166,6 +167,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    await guard(req, "profile", 20);
     const cookieStore = await cookies();
     const jwt =
       cookieStore.get("eden_jwt")?.value ||
@@ -180,17 +182,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = (await req.json()) as ProfileUpdateBody;
-    console.log("/api/profile BODY recibido desde el cliente:", body);
+    const body = await jsonBody<ProfileUpdateBody>(req);
 
-    const { userId, ...profile } = body;
 
-    if (!userId) {
-      return NextResponse.json(
-        { error: "Falta userId en el body" },
-        { status: 400 }
-      );
-    }
+    const { ...profile } = body;
 
     const updatePayload: UpdatePayload = {
       nombre: profile.nombre || "",
@@ -207,12 +202,9 @@ export async function POST(req: Request) {
     if (profile.region) updatePayload.region = profile.region;
     if (profile.comuna) updatePayload.comuna = profile.comuna;
 
-    console.log(
-      "Payload enviado a Strapi PUT /api/users/:id:",
-      JSON.stringify(updatePayload, null, 2)
-    );
 
-    const updateRes = await fetch(`${STRAPI_URL}/api/users/${userId}`, {
+
+    const updateRes = await fetch(`${STRAPI_URL}/api/account/profile`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -222,15 +214,11 @@ export async function POST(req: Request) {
     });
 
     const updateText = await updateRes.text();
-    console.log(
-      "Respuesta de Strapi al actualizar user:",
-      updateRes.status,
-      updateText
-    );
+
 
     if (!updateRes.ok) {
       return NextResponse.json(
-        { error: "Error al actualizar perfil en Strapi", detail: updateText },
+        { error: "Error al actualizar perfil en Strapi", detail: undefined },
         { status: 500 }
       );
     }
@@ -243,15 +231,5 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ ok: true, user: updatedUser });
-  } catch (err: unknown) {
-    console.error("Error inesperado en /api/profile:", err);
-    return NextResponse.json(
-      { error: "Error inesperado en el servidor" },
-      { status: 500 }
-    );
-  }
+  } catch(error) { return failure(error); }
 }
-
-
-
-

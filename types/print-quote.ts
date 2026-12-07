@@ -11,6 +11,7 @@ export type PrintDimensions = {
 };
 
 export type PrintQuoteSnapshot = {
+  quoteToken?: string;
   fileName: string;
   fileId: string;
   quoteId: string | null;

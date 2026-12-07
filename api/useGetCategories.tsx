@@ -14,7 +14,31 @@ type CategoryImage = {
   alternativeText?: string | null;
 };
 
-function normalizeMediaImage(media: any): CategoryImage | null {
+type RawMedia = {
+  url?: string;
+  alternativeText?: string | null;
+  attributes?: RawMedia;
+  data?: RawMedia | RawMedia[] | null;
+};
+type RawSubcategory = {
+  id: number;
+  categoryName?: string;
+  slug?: string;
+  attributes?: RawSubcategory;
+};
+type RawSubcategoryRelation = RawSubcategory[] | { data?: RawSubcategory[] } | null;
+type RawCategory = {
+  id: number;
+  attributes?: RawCategory;
+  categoryName?: string;
+  slug?: string;
+  description?: string | null;
+  isFeatured?: boolean | null;
+  mainImage?: RawMedia | RawMedia[] | null;
+  sub_categories?: RawSubcategoryRelation;
+};
+
+function normalizeMediaImage(media: RawMedia | null | undefined): CategoryImage | null {
   const candidate = media?.attributes ?? media;
 
   if (!candidate?.url) {
@@ -27,7 +51,7 @@ function normalizeMediaImage(media: any): CategoryImage | null {
   };
 }
 
-function normalizeMediaList(media: any): CategoryImage[] {
+function normalizeMediaList(media: RawMedia | RawMedia[] | null | undefined): CategoryImage[] {
   if (!media) return [];
 
   if (Array.isArray(media)) {
@@ -38,7 +62,7 @@ function normalizeMediaList(media: any): CategoryImage[] {
 
   if (Array.isArray(media.data)) {
     return media.data
-      .map((item: any) => normalizeMediaImage(item))
+      .map((item: RawMedia) => normalizeMediaImage(item))
       .filter(Boolean) as CategoryImage[];
   }
 
@@ -46,9 +70,9 @@ function normalizeMediaList(media: any): CategoryImage[] {
   return single ? [single] : [];
 }
 
-function normalizeSubcategories(raw: any): CategoryType["subcategories"] {
+function normalizeSubcategories(raw: RawSubcategoryRelation | undefined): CategoryType["subcategories"] {
   if (Array.isArray(raw)) {
-    return raw.map((sub: any) => ({
+    return raw.map((sub: RawSubcategory) => ({
       id: sub.id,
       categoryName: sub.categoryName ?? "",
       slug: sub.slug ?? String(sub.id),
@@ -56,7 +80,7 @@ function normalizeSubcategories(raw: any): CategoryType["subcategories"] {
   }
 
   if (Array.isArray(raw?.data)) {
-    return raw.data.map((subWrap: any) => {
+    return raw.data.map((subWrap: RawSubcategory) => {
       const sub = subWrap.attributes ?? subWrap;
 
       return {
@@ -97,7 +121,7 @@ export const useGetCategories = (): HookReturn => {
         const json = await res.json();
 
         const mapped: CategoryType[] =
-          json?.data?.map((rawItem: any) => {
+          json?.data?.map((rawItem: RawCategory) => {
             const item = rawItem.attributes ?? rawItem;
             const mainImages = normalizeMediaList(item.mainImage);
 

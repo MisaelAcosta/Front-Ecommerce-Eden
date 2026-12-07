@@ -210,27 +210,6 @@ const Summary = () => {
         return;
       }
 
-      const attachRes = await fetch("/api/orders/attach-flow", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderDocumentId,
-          flowToken,
-          paymentUrl,
-        }),
-      });
-
-      const attachJson = await attachRes.json();
-
-      if (!attachRes.ok || !attachJson?.ok) {
-        const message =
-          attachJson?.error ||
-          attachJson?.detail?.message ||
-          "No se pudo asociar Flow a la orden. Intenta de nuevo.";
-        setPayError(String(message));
-        return;
-      }
-
       try {
         localStorage.setItem("eden_last_flow_token", String(flowToken));
       } catch {}

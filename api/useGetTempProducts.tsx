@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import type { ProductType } from "@/types/product";
 
 export function useGetTempProducts(slug: string) {
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState<ProductType[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -18,8 +19,8 @@ export function useGetTempProducts(slug: string) {
         const json = await res.json();
 
         setResult(json.data);
-      } catch (err: any) {
-        setError(err.message || "Error al obtener productos temporales");
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Error al obtener productos temporales");
       } finally {
         setLoading(false);
       }

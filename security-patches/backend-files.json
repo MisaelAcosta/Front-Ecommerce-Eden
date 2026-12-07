@@ -1,0 +1,15 @@
+[
+  "config/database.ts",
+  "config/middlewares.ts",
+  "config/plugins.ts",
+  "package.json",
+  "scripts/check-security-version.cjs",
+  "src/api/account/controllers/account.ts",
+  "src/api/account/routes/account.ts",
+  "src/api/order/controllers/order.ts",
+  "src/api/order/routes/payment.ts",
+  "src/api/variant/content-types/variant/schema.json",
+  "src/index.ts",
+  "src/middlewares/eden-security.ts",
+  "src/plugins/order-dashboard/strapi-server.js"
+]
