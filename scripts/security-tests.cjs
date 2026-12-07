@@ -47,11 +47,9 @@ test("bounded JSON rejects oversized and invalid payloads",async()=>{
  await assert.rejects(()=>security.jsonBody(new Request("https://eden.test",{method:"POST",headers:{"content-type":"application/json"},body:'{"long":"123456789"}'}),8),e=>e.status===413);
  await assert.rejects(()=>security.jsonBody(new Request("https://eden.test",{method:"POST",headers:{"content-type":"application/json"},body:"{"})),e=>e.status===400);
 });
-test("limiter caps requests and fails closed without Redis in production",async()=>{
- await security.limit("unique-limit",1);
- await assert.rejects(()=>security.limit("unique-limit",1),e=>e.status===429);
- process.env.NODE_ENV="production";
- try {await assert.rejects(()=>security.limit("production",10),e=>e.status===503);}finally{process.env.NODE_ENV="test";}
+test("repeated valid same-origin requests do not encounter a rate limiter",async()=>{
+ for(let i=0;i<30;i++) await security.guard(new Request("https://eden.test",{headers:{origin:"https://eden.test"}}),"auth",1);
+ await assert.rejects(()=>security.guard(new Request("https://eden.test",{headers:{origin:"https://evil.test"}}),"auth",1),e=>e.status===403);
 });
 test("legacy payment mutations never call the backend",async()=>{
  for(const file of ["set-status","attach-flow"]) {
