@@ -378,11 +378,14 @@ export function QuickAddToCart({ product, cardRef, className }: { product: Featu
 export function FeaturedProductCard({
   product,
   onOpenProduct,
+  grid = false,
 }: {
   product: FeaturedProductCardData;
   onOpenProduct: (slug: string) => void;
+  grid?: boolean;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const Wrapper = grid ? "div" : CarouselItem;
   const {
     id,
     displayName,
@@ -396,17 +399,16 @@ export function FeaturedProductCard({
   } = product;
   // ANCHO MOVIL DEL RIEL: cambia `basis-[76%]` para agrandar o achicar cada tarjeta de Top Ventas.
   return (
-    <CarouselItem
+    <Wrapper
       key={id}
-      className=" basis-[76%] sm:basis-1/3 lg:basis-1/4
-      px-1 md:px-3"
+      className={grid ? "min-w-0 p-0" : "basis-[76%] sm:basis-1/3 lg:basis-1/4 px-1 md:px-3"}
     >
       <Card
         ref={cardRef}
-        className="
-          group relative my-4 aspect-square w-full overflow-hidden
+        className={`
+          group relative ${grid ? "" : "my-4"} aspect-square w-full overflow-hidden
           rounded-[5px] border-none bg-[#eeeeee] p-0 shadow-none
-        "
+        `}
       >
         {hasDiscount && (
           <div
@@ -497,7 +499,7 @@ export function FeaturedProductCard({
           </div>
         </CardContent>
       </Card>
-    </CarouselItem>
+    </Wrapper>
   );
 }
 

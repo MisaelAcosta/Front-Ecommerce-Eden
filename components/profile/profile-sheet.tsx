@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ProfileMenu } from "./profile-menu";
 import { ProfileOrdersView } from "./profile-orders-view";
 import { ProfileInfoForm } from "./profile-info-form";
@@ -25,6 +25,8 @@ export function ProfileSheet({
   // ESTADO DE NAVEGACION INTERNA
   // Decide que vista se muestra dentro del mismo panel lateral: menu, pedidos o info.
   const [view, setView] = useState<ProfileView>("menu");
+  const [savedProfile, setSavedProfile] = useState<ProfileData | null>(profile ?? null);
+  const [open, setOpen] = useState(false);
   const router = useRouter();
 
   // ACCION VOLVER
@@ -52,6 +54,7 @@ export function ProfileSheet({
       });
 
       onLogout?.();
+      setOpen(false);
       router.refresh();
     } catch (err) {
       console.error("Error al cerrar sesion:", err);
@@ -65,7 +68,9 @@ export function ProfileSheet({
     // CONTENEDOR SHEET
     // Al cerrar el panel, siempre reinicia en el menu para no abrir directamente una vista anterior.
     <Sheet
+      open={open}
       onOpenChange={(open) => {
+        setOpen(open);
         if (!open) setView("menu");
       }}
     >
@@ -90,13 +95,14 @@ export function ProfileSheet({
       {/* PANEL LATERAL: ancho total en movil y 380px desde tablet/escritorio. */}
       <SheetContent
         side="right"
-        className="w-full border-l-0 bg-[#1B2C1C] p-0 
-        text-white sm:w-[380px]"
+        className="w-full gap-0 border-l-0 bg-white p-0 text-black tracking-[-0.07em] sm:w-[min(580px,100vw)] sm:max-w-[580px] [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-[#f2f2f2] [&>button]:p-2"
       >
+        <SheetTitle className="sr-only">Mi cuenta</SheetTitle>
         {/* VISTA 01: portada con enlaces a Pedidos e Info. */}
         {view === "menu" && (
           <ProfileMenu
             user={user}
+            profile={savedProfile}
             onChangeView={setView}
             onLogout={handleLogout}
           />
@@ -112,7 +118,8 @@ export function ProfileSheet({
           <ProfileInfoForm
             onBack={handleBackToMenu}
             userId={user.id}
-            initialProfile={profile}
+            initialProfile={savedProfile}
+            onSaved={setSavedProfile}
           />
         )}
       </SheetContent>

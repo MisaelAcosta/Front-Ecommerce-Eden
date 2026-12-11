@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Mail } from "lucide-react";
 import {
   forgotPasswordAction,
   type ForgotState,
@@ -32,27 +33,35 @@ export function RecoverForm({ onSwitchToLogin }: RecoverFormProps) {
   const safeState = state ?? initialForgotState;
 
   return (
-    <AuthCard compact>
-      <div className="mt-4 sm:mt-8">
-        <p className="mb-5 max-w-[330px] text-[16px] uppercase leading-tight text-white/80">
-          INGRESA TU CORREO PARA RECUPERAR TU CONTRASEÑA
+    <AuthCard title="Recupera tu contraseña">
+      <div className="mt-1">
+        <p className="text-base leading-snug text-[#6b6b6b]">
+          Ingresa tu correo y te enviaremos un enlace para recuperar tu contraseña.
         </p>
 
-        <form action={formAction}>
+        <form action={formAction} className="mt-9">
+          <label htmlFor="recover-email" className="mb-2 block text-sm font-medium">Correo electrónico</label>
+          <div className="relative">
+          <Mail aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-[#777]" />
           <Input
+            id="recover-email"
             name="email"
             type="email"
-            placeholder="CORREO"
+            placeholder="Tu correo electrónico"
             className={authInputClassName}
+            autoComplete="email"
+            required
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
           />
+          </div>
 
           {safeState.message && (
             <p
-              className={`mt-4 text-center text-[12px] uppercase ${
-                safeState.ok ? "text-emerald-300" : "text-red-300"
+              role={safeState.ok ? "status" : "alert"}
+              className={`mt-4 text-sm ${
+                safeState.ok ? "text-emerald-700" : "text-red-700"
               }`}
             >
               {safeState.message}
@@ -64,23 +73,20 @@ export function RecoverForm({ onSwitchToLogin }: RecoverFormProps) {
             disabled={isPending}
             className={`mt-4 w-full ${authPrimaryButtonClassName}`}
           >
-            {isPending ? "ENVIANDO..." : "CONTINUAR"}
+            {isPending ? "Enviando..." : "Enviar enlace"}
           </Button>
         </form>
       </div>
 
-      <p className="mt-16 max-w-[360px] text-[16px] uppercase leading-tight text-white/80">
-        TE ENVIAREMOS UN CODIGO DE RECUPERACION CON EL QUE PODRAS ACTUALIZAR TU
-        CONTRASEÑA
-      </p>
-
+      <div className="mt-8 text-center">
       <button
         type="button"
-        className={`mt-5 ${authLinkClassName}`}
+        className={authLinkClassName}
         onClick={onSwitchToLogin}
       >
-        VOLVER A INICIAR SESION
+        Volver a iniciar sesión
       </button>
+      </div>
     </AuthCard>
   );
 }

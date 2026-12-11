@@ -3,21 +3,19 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import localFont from "next/font/local";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { useCart } from "@/hooks/use-cart";
-import { useCartNotification } from "@/hooks/use-cart-notification";
 import { formatPrice } from "@/lib/formatPrice";
 import { ProductType } from "@/types/product";
 import { VariantType } from "@/types/variant";
 import { PromotionType } from "@/types/promotion";
-import { ArrowLeft, Heart, Minus, Plus } from "lucide-react";
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Minus, Plus, Search, X } from "lucide-react";
 import { useLoved } from "@/hooks/use-loved";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { toast } from "sonner";
 
-import { ImageZoom } from "@/components/ui/shadcn-io/image-zoom";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import {
   Carousel,
   CarouselContent,
@@ -26,22 +24,6 @@ import {
   CarouselNext,
   type CarouselApi,
 } from "@/components/ui/carousel";
-
-// TIPOGRAFIAS DE LA FICHA
-// Regular se usa para titulos y acciones; Light para subtitulos, precio y texto tecnico.
-const khInterferenceLightFont = localFont({
-  src: "../../../../../components/fonts/KHInterferenceTRIAL-Light.otf",
-  weight: "300",
-  style: "normal",
-  display: "swap",
-});
-
-const khInterferenceRegularFont = localFont({
-  src: "../../../../../components/fonts/KHInterferenceTRIAL-Regular.otf",
-  weight: "400",
-  style: "normal",
-  display: "swap",
-});
 
 export type InfoProductProps = {
   // Producto que se muestra en la ficha.
@@ -118,8 +100,6 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
   // `addItem` guarda la linea de compra; las notificaciones se conservan para flujos de variantes.
   const { addItem } = useCart();
   const { navigateWithTransition } = useNavigationTransition();
-  const { notifySelectVariant, notifyProductWithoutVariants } =
-    useCartNotification();
   // CANTIDAD Y FAVORITOS
   // La cantidad se limita entre 1 y 99; `loved` indica si el usuario marco este producto.
   const [qty, setQty] = useState<number>(1);
@@ -151,14 +131,6 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
   // Cambiar estos valores modifica el minimo y maximo que puede agregar el cliente.
   const dec = () => setQty((q) => Math.max(1, q - 1));
   const inc = () => setQty((q) => Math.min(99, q + 1));
-
-  console.log("product.variants =>", product.variants);
-  console.log("variantsData =>", variantsData);
-
-  useEffect(() => {
-    console.log("currentVariant FULL:", currentVariant);
-    console.log("currentVariant.image:", currentVariant?.image);
-  }, [currentVariant]);
 
   /* ---------------- precio + promo (variant > product) ---------------- */
 
@@ -297,15 +269,13 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
   return (
     // CONTENEDOR DE FICHA
     // `lg:max-w-none` permite ocupar todo el ancho de escritorio en vez de centrar la ficha.
-    <div className="mx-auto w-full max-w-[1490px]
-    pt-6 md:pt-8 lg:px-6 lg:pt-10 xl:px-0">
+    <div className="mx-auto w-full max-w-[1490px] px-4 pt-28 tracking-[-0.07em] sm:px-8 lg:pt-44">
       {/* ESTRUCTURA 50 / 50 EN ESCRITORIO
           La primera columna usa `50vw`; la segunda contiene la informacion con margen interno. */}
-      <div className="grid gap-9 lg:grid-cols-2 
-      lg:gap-0">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,800px)_minmax(0,570px)] lg:gap-16 xl:gap-24">
         {/* COLUMNA IZQUIERDA: CARRUSEL */}
-        <div className="pt-17 md:pt-15 lg:pt-8 xl:pt-20">
-          <div className="mb-3 flex items-center gap-1 px-4 md:px-8 lg:px-0">
+        <div>
+          <div className="mb-3 flex items-center gap-1 lg:hidden">
             {/* FLECHA DE RETORNO MÓVIL: queda junto a la ruta para volver a la
                 categoría actual. Se oculta en escritorio, donde no se necesita. */}
             <button
@@ -320,9 +290,7 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
 
             <nav
               aria-label="Ruta del producto"
-              className={`${khInterferenceLightFont.className}
-              flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] lg:text-[15px]
-              uppercase tracking-wide text-black/60`}
+              className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-black/60"
             >
               <Link
                 href="/category/todos-los-productos"
@@ -365,10 +333,9 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
                       <div
                         className="
                           flex w-full items-center justify-center
-                          aspect-square overflow-hidden bg-[#ececec]
+                          aspect-square overflow-hidden rounded-[15px] bg-[#ececec]
                         "
                       >
-                        <ImageZoom className="h-full w-full">
                           {/* IMAGEN PRINCIPAL
                               - `object-contain` evita que se recorte el archivo original.
                               - El marco siempre es 1:1 para no alterar la altura del carrusel.
@@ -386,51 +353,63 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
                             draggable={false}
                             unoptimized
                           />
-                        </ImageZoom>
                       </div>
                     </CarouselItem>
                   ))}
                 </CarouselContent>
-                {/* FLECHAS: se ven desde lg. `left-3` y `right-3` controlan su posicion. */}
-                <CarouselPrevious className="left-3 top-1/2 hidden -translate-y-1/2 rounded-none border-0 bg-transparent shadow-none hover:bg-transparent lg:flex" />
-                <CarouselNext className="right-3 top-1/2 hidden -translate-y-1/2 rounded-none border-0 bg-transparent shadow-none hover:bg-transparent lg:flex" />
+                {images.length > 1 && (
+                  <div className="pointer-events-none absolute inset-0 z-10 hidden [@media(hover:hover)_and_(pointer:fine)]:block">
+                    <button type="button" tabIndex={-1} aria-label="Imagen anterior" onClick={() => api?.scrollPrev()} className="pointer-events-auto absolute inset-y-0 left-0 w-1/2 cursor-w-resize" />
+                    <button type="button" tabIndex={-1} aria-label="Imagen siguiente" onClick={() => api?.scrollNext()} className="pointer-events-auto absolute inset-y-0 right-0 w-1/2 cursor-e-resize" />
+                  </div>
+                )}
+                {/* Los botones siguen disponibles para navegar con teclado. */}
+                {images.length > 1 && <>
+                  <CarouselPrevious className="left-3 top-1/2 z-20 hidden -translate-y-1/2 rounded-none border-0 bg-transparent shadow-none hover:bg-transparent lg:flex" />
+                  <CarouselNext className="right-3 top-1/2 z-20 hidden -translate-y-1/2 rounded-none border-0 bg-transparent shadow-none hover:bg-transparent lg:flex" />
+                </>}
 
-                {/* MINIATURAS SUPERPUESTAS
-                    `bottom-2 right-2` controla la esquina dentro de la imagen.
-                    Al estar dentro del Carousel no agrega altura debajo de la galeria. */}
-                <div className="absolute bottom-2 right-2 z-30 flex gap-1 bg-white/30 p-1">
-                  {images.map((img, i) => (
-                    <button
-                      key={i}
-                      aria-label={`Ir a la imagen ${i + 1}`}
-                      onClick={() => api?.scrollTo(i)}
-                      className={`relative size-10 overflow-hidden border transition-colors ${
-                        currentSlide === i
-                          ? "border-black"
-                          : "border-transparent opacity-65 hover:border-black/40 hover:opacity-100"
-                      }`}
-                    >
-                      <Image
-                        src={srcOf(img.url ?? undefined) || "/no-image.png"}
-                        alt={`Miniatura ${i + 1} del producto`}
-                        fill
-                        className="object-cover"
-                        sizes="40px"
-                        unoptimized
-                      />
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <button type="button" aria-label="Ampliar imagen del producto" className="absolute bottom-4 right-4 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-sm transition-colors hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+                      <Search size={20} strokeWidth={1.7} aria-hidden="true" />
                     </button>
-                  ))}
-                </div>
+                  </DialogTrigger>
+                  <DialogContent
+                    showCloseButton={false}
+                    aria-describedby={undefined}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowLeft") { event.preventDefault(); api?.scrollPrev(); }
+                      if (event.key === "ArrowRight") { event.preventDefault(); api?.scrollNext(); }
+                    }}
+                    className="h-[min(90dvh,1000px)] w-[calc(100%-2rem)] max-w-[1100px] overflow-hidden rounded-[5px] border-0 bg-[#ececec] p-4 sm:max-w-[1100px] sm:p-8"
+                  >
+                    <DialogTitle className="sr-only">Imagen ampliada de {product.productName}</DialogTitle>
+                    <DialogClose asChild>
+                      <button type="button" aria-label="Cerrar imagen ampliada" className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-[5px] bg-white text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"><X size={21} /></button>
+                    </DialogClose>
+                    <div className="relative h-full w-full">
+                      <Image src={srcOf(images[currentSlide]?.url ?? undefined) || "/no-image.png"} alt={`Imagen ${currentSlide + 1} de ${product.productName}`} fill unoptimized sizes="(max-width: 1100px) 100vw, 1100px" className="object-contain" />
+                    </div>
+                    {images.length > 1 && <>
+                      <button type="button" aria-label="Imagen anterior" disabled={currentSlide === 0} onClick={() => api?.scrollPrev()} className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[5px] bg-white disabled:opacity-30 sm:left-5"><ChevronLeft size={22} /></button>
+                      <button type="button" aria-label="Imagen siguiente" disabled={currentSlide >= images.length - 1} onClick={() => api?.scrollNext()} className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[5px] bg-white disabled:opacity-30 sm:right-5"><ChevronRight size={22} /></button>
+                      <p aria-live="polite" className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-sm tabular-nums">{currentSlide + 1} / {images.length}</p>
+                    </>}
+                  </DialogContent>
+                </Dialog>
+
               </Carousel>
 
-              {/* Puntos de paginación */}
-              <div className="hidden mt-2 flex justify-end gap-1 lg:mt-1">
+              <div className="mt-5 flex gap-3 overflow-x-auto pb-1 sm:mt-8 sm:gap-5" aria-label="Miniaturas del producto">
                 {images.map((img, i) => (
                   <button
-                    key={i}
+                    key={img.id ?? i}
+                    type="button"
                     aria-label={`Ir a la imagen ${i + 1}`}
+                    aria-current={currentSlide === i ? "true" : undefined}
                     onClick={() => api?.scrollTo(i)}
-                    className={`relative size-10 overflow-hidden border 
+                    className={`relative size-16 shrink-0 overflow-hidden rounded-[5px] border bg-[#ececec] sm:size-24
                       transition-colors ${
                       currentSlide === i
                         ? "border-black"
@@ -442,7 +421,7 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
                       alt={`Miniatura ${i + 1} del producto`}
                       fill
                       className="object-cover"
-                      sizes="40px"
+                      sizes="(min-width: 640px) 96px, 64px"
                       unoptimized
                     />
                   </button>
@@ -452,195 +431,62 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
           )}
         </div>
 
-        {/* COLUMNA DERECHA - INFORMACION
-            `lg:justify-self-center` centra esta columna dentro de la mitad derecha.
-            Asi el espacio sobrante no queda acumulado solo al borde derecho. */}
-        <div className="w-full px-4 pt-1
-        lg:max-w-[560px] lg:justify-self-center lg:px-6 lg:pt-12
-        xl:max-w-[600px] xl:pl-30 xl:pr-0 xl:pt-30">
-          {/* CABECERA: titulo/subtitulo a la izquierda y stock/precio a la derecha. */}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 px-1 md:px-0">
-            <div className="min-w-0">
-              <h1
-                className={`${khInterferenceRegularFont.className}
-                  break-words text-3xl leading-[0.92] tracking-[0]
-                  sm:text-5xl lg:text-[clamp(2rem,3.4vw,3rem)] xl:text-[clamp(2.25rem,3.4vw,3.25rem)]`}
-              >
-                {product.productName}
-              </h1>
-              {product.productName2 ? (
-                <h2
-                  className={`${khInterferenceLightFont.className}
-                    mt-2 text-xl leading-tight text-black/65
-                    sm:text-2xl lg:text-[14px] lg:uppercase xl:text-[16px]`}
-                >
-                  {product.productName2}
-                </h2>
-              ) : null}
-            </div>
-
-            <div className="flex shrink-0 flex-col items-end gap-1 pt-1">
-              <span
-                className={`${khInterferenceRegularFont.className} 
-                text-[16px] uppercase ${
-                  product.active
-                    ? "text-[#6d9500]"
-                    : "text-black/45"
-                }`}
-              >
-                {product.active ? "DISPONIBLE" : "NO DISPONIBLE"}
-              </span>
-
-              {hasDiscount ? (
-                <div className="flex flex-col items-end leading-tight">
-                  <p
-                    className={`${khInterferenceLightFont.className} text-[16px] line-through text-black/45`}
-                  >
-                    {formatPrice(basePrice)}
-                  </p>
-                  <p
-                    className={`${khInterferenceLightFont.className} text-[16px] tabular-nums text-red-500`}
-                  >
-                    {formatPrice(finalPrice)}
-                  </p>
-                </div>
-              ) : (
-                <p
-                  className={`${khInterferenceLightFont.className} text-[16px] tabular-nums`}
-                >
-                  {formatPrice(basePrice)}
-                </p>
-              )}
-            </div>
+        <div className="w-full min-w-0">
+          <div className="flex items-start justify-between gap-4">
+            <p className="pt-2 text-base text-[#818181] sm:text-xl">{breadcrumbCategory}</p>
+            <button type="button" aria-label={loved ? "Quitar de favoritos" : "Agregar a favoritos"} aria-pressed={loved} onClick={() => toggleLoved(lovedPayload)} className="grid size-11 shrink-0 place-items-center rounded-[5px] focus-visible:outline-2 focus-visible:outline-black">
+              <Bookmark size={22} strokeWidth={1.6} className={loved ? "fill-black" : ""} />
+            </button>
           </div>
+          <h1 className="mt-5 break-words text-4xl font-medium leading-[1.05] sm:text-5xl xl:text-[64px]">{product.productName}</h1>
+          {product.productName2 && <p className="mt-2 text-lg text-[#818181]">{product.productName2}</p>}
+          <div className="mt-3 flex flex-wrap items-baseline gap-3 text-2xl font-medium tabular-nums text-[#818181] sm:text-[32px]">
+            <span>{formatPrice(finalPrice)}</span>
+            {hasDiscount && <span className="text-base line-through">{formatPrice(basePrice)}</span>}
+          </div>
+          {!product.active && <p className="mt-3 text-sm text-black/60">No disponible</p>}
 
-          {/* SEPARADOR: `my-6` y `lg:my-7` ajustan el aire vertical entre bloques. */}
-          <Separator className="my-4 bg-white lg:my-7" />
+          {(product.description || specsToShow) && <section className="mt-8 space-y-3 whitespace-pre-line text-base leading-relaxed text-[#454545] sm:mt-12 sm:text-lg">
+            {product.description && <p>{product.description}</p>}
+            {specsToShow && <p>{specsToShow}</p>}
+          </section>}
 
-          {/* DESCRIPCION: el encabezado se oculta en desktop para seguir la ficha compacta. */}
-          <section className="space-y-2 px-1 md:px-0">
-            
-            <p className={`${khInterferenceLightFont.className} text-[11px] 
-            leading-relaxed text-black/65 lg:max-w-[400px]
-            lg:text-[12px] lg:leading-[1.18] lg:uppercase xl:text-[14px]`}>
-              {product.description}
-            </p>
-          </section>
-
-          {/* ESPECIFICACIONES: bordes superior/inferior y texto tecnico en mayusculas desde desktop. */}
-          <section className="mt-6 space-y-2 border-y border-black/30 
-          px-1 py-4 md:px-0 lg:mt-7 lg:space-y-0">
-            <h3
-              className={`${khInterferenceRegularFont.className} text-2xl leading-none tracking-[0] lg:hidden`}
-            >
-              
-            </h3>
-            <p className={`${khInterferenceLightFont.className} text-[11px] 
-            leading-relaxed text-black/65 whitespace-pre-line
-            lg:text-[12px] lg:leading-[1.45] lg:uppercase xl:text-[14px]`}>
-              {specsToShow}
-            </p>
-          </section>
-
-          {/* SELECTOR DE VARIANTES: cada miniatura actualiza imagen, precio y especificaciones. */}
           {variants.length > 0 && (
-            <section className="mt-6 space-y-3 px-1 md:px-0">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  {variants.map((v) => {
-                    const selected = currentVariant?.id === v.id;
-                    const vImgs = normalizeImages(v.image as ImageInput);
-                    const thumb = vImgs[0];
-
-                    return (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => setSelectedVariantId(v.id)}
-                        className={`flex size-13 cursor-pointer items-center justify-center border transition-colors ${
-                          selected ? "border-black bg-black/5" : "border-black/20 bg-white hover:border-black"
-                        }`}
-                        aria-pressed={selected}
-                      >
-                        {thumb?.url ? (
-                          <Image
-                            src={srcOf(thumb.url) || "/no-image.png"}
-                            alt={v.variantName}
-                            className="size-11 object-cover"
-                            width={52}
-                            height={52}
-                            draggable={false}
-                            unoptimized
-                          />
-                        ) : (
-                          <span
-                            className={`${khInterferenceLightFont.className} px-1 text-center text-xs text-muted-foreground`}
-                          >
-                            {v.variantName}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+            <section className="mt-8">
+              <h2 className="text-lg font-medium sm:text-xl">Variante{currentVariant ? `: ${currentVariant.variantName}` : ""}</h2>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {variants.map((variant) => {
+                  const selected = currentVariant?.id === variant.id;
+                  const thumb = normalizeImages(variant.image as ImageInput)[0];
+                  return (
+                    <button key={variant.id} type="button" aria-label={variant.variantName} aria-pressed={selected} onClick={() => setSelectedVariantId(variant.id)} className={`flex size-20 items-center justify-center overflow-hidden rounded-[5px] border bg-[#ececec] transition-colors ${selected ? "border-black" : "border-transparent hover:border-black/40"}`}>
+                      {thumb?.url ? <Image src={srcOf(thumb.url)} alt="" className="h-full w-full object-cover" width={80} height={80} draggable={false} unoptimized /> : <span className="px-1 text-center text-xs">{variant.variantName}</span>}
+                    </button>
+                  );
+                })}
               </div>
             </section>
           )}
 
-          {/* SEPARADOR ANTES DE COMPRA */}
-          <Separator className="my-6 bg-white" />
-
-          {/* CTA: cantidad + botón + wishlist */}
-          <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:gap-4 md:px-0">
-            {/* FILA MOVIL: agrupa favorito y selector de cantidad. */}
-            <div className="flex items-center justify-between gap-3 sm:contents">
-              <button
-                type="button"
-                aria-label={loved ? "Quitar de favoritos" : "Agregar a favoritos"}
-                onClick={() => toggleLoved(lovedPayload)}
-                className="grid h-10 w-10 shrink-0 place-items-center border border-black/25 bg-[#efefef] transition-colors hover:bg-[#ADFE00]"
-              >
-                <Heart
-                  width={18}
-                  strokeWidth={1.6}
-                  className={loved ? "fill-black" : ""}
-                />
-              </button>
-
-              {/* `flex-1` hace que cantidad ocupe el espacio restante junto al corazon en movil. */}
-              <div className="flex h-10 flex-1 items-center justify-between border border-black bg-black px-2 text-white sm:flex-none">
-                <button
-                  type="button"
-                  aria-label="Disminuir cantidad"
-                  onClick={dec}
-                  className="grid size-8 place-items-center transition-colors hover:bg-white/15"
-                >
-                  <Minus size={18} strokeWidth={1.5} />
-                </button>
-                <span
-                  className={`${khInterferenceLightFont.className} w-8 text-center text-sm tabular-nums`}
-                >
-                  {qty}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Aumentar cantidad"
-                  onClick={inc}
-                  className="grid size-8 place-items-center text-[#ADFE00] transition-colors hover:bg-white/15"
-                >
-                  <Plus size={18} strokeWidth={1.5} />
-                </button>
-              </div>
+          <div className="mt-12 flex flex-wrap items-center gap-5 lg:mt-24">
+            <div className="flex items-center gap-2">
+              <button type="button" aria-label="Disminuir cantidad" onClick={dec} disabled={qty <= 1} className="grid size-11 place-items-center rounded-full bg-[#e9e9e9] disabled:opacity-50"><Minus size={18} strokeWidth={1.5} /></button>
+              <span className="w-8 text-center text-lg tabular-nums">{qty}</span>
+              <button type="button" aria-label="Aumentar cantidad" onClick={inc} disabled={qty >= 99} className="grid size-11 place-items-center rounded-full bg-[#e9e9e9] disabled:opacity-50"><Plus size={18} strokeWidth={1.5} /></button>
             </div>
-
-            <Button
-              disabled={!product.active}
-              onClick={handleAddToCart}
-              className={`${khInterferenceRegularFont.className} h-10 w-full rounded-none bg-[#efefef] text-[11px] uppercase text-black hover:bg-[#ADFE00] sm:w-auto sm:flex-none sm:px-5`}
-            >
-              Agregar al carrito
-            </Button>
+            <Button disabled={!product.active} onClick={handleAddToCart} className="h-14 min-w-[200px] flex-1 rounded-[5px] bg-black px-6 text-base font-medium text-white hover:bg-black/85 sm:h-[70px] sm:text-lg">Agregar al carrito</Button>
           </div>
+
+          <Accordion type="multiple" className="mt-16 border-t border-black/30 sm:mt-24">
+            <AccordionItem value="envio" className="border-b border-black/30">
+              <AccordionTrigger className="min-h-[72px] rounded-none text-lg hover:no-underline sm:text-xl">Información del envío</AccordionTrigger>
+              <AccordionContent className="text-base leading-relaxed text-[#454545]">Despachamos tu pedido mediante Blue Express en 1–3 días hábiles después de tu compra. El tiempo de entrega depende de tu ubicación.</AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="garantia" className="border-b border-black/30">
+              <AccordionTrigger className="min-h-[72px] rounded-none text-lg hover:no-underline sm:text-xl">Política de garantía</AccordionTrigger>
+              <AccordionContent className="text-base leading-relaxed text-[#454545]">Consulta nuestras condiciones de cambios y devoluciones en los <Link href="/explora" className="underline underline-offset-4">términos y condiciones</Link>.</AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </div>
       </div>
     </div>

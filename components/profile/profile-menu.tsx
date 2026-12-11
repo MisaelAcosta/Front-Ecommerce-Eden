@@ -1,129 +1,42 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-import {
-  khInterferenceBoldFont,
-  khInterferenceLightFont,
-  khInterferenceRegularFont,
-} from "@/app/(routes)/cart/components/cart-fonts";
-import type { CurrentUser, ProfileView } from "./profile-types";
+import Image from "next/image";
+import { ArrowRight, Plus } from "lucide-react";
+import type { CurrentUser, ProfileData, ProfileView } from "./profile-types";
 
 type ProfileMenuProps = {
   user: CurrentUser;
+  profile?: ProfileData | null;
   onChangeView: (view: ProfileView) => void;
   onLogout: () => void;
 };
 
-export function ProfileMenu({
-  user,
-  onChangeView,
-  onLogout,
-}: ProfileMenuProps) {
+export function ProfileMenu({ user, profile, onChangeView, onLogout }: ProfileMenuProps) {
+  const hasAddress = !!(profile?.calle && profile?.region && profile?.comuna);
   return (
-    // CONTENEDOR GENERAL DEL MENU
-    // Fondo negro, texto blanco y altura completa para empujar el cierre de sesion al final.
-    <div className="flex h-full flex-col bg-[#1B2C1C] text-white">
-      {/* CABECERA: identifica la seccion y muestra el correo de la cuenta abierta. */}
-      <header className="border-b border-white/20 px-6 pb-6 pt-16">
-        <p
-          className={`${khInterferenceLightFont.className} text-[11px] uppercase leading-none text-white/60`}
-        >
-          Mi cuenta
-        </p>
-        <h1
-          className={`${khInterferenceBoldFont.className} mt-3 text-[36px] uppercase leading-[0.9]`}
-        >
-          Perfil
-        </h1>
-        <p
-          className={`${khInterferenceRegularFont.className} mt-5 truncate text-[13px] uppercase text-white/70`}
-          title={user.email}
-        >
-          {user.email}
-        </p>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white">
+      <header className="relative flex min-h-[220px] flex-col justify-end overflow-hidden bg-[#004629] px-6 pb-8 text-white sm:px-8">
+        <Image src="/profile-background.png" alt="" fill sizes="580px" className="object-cover" />
+        <div className="relative">
+          <h2 className="text-[32px] font-semibold leading-tight">Bienvenido</h2>
+          <p className="mt-1 break-all text-base text-white/85">{user.email}</p>
+        </div>
       </header>
-
-      {/* NAVEGACION PRINCIPAL: cada boton cambia la vista interna sin cerrar el Sheet. */}
-      <nav className="border-b border-white/20">
-        {/* ACCESO 01 - PEDIDOS: abre el historial de compras y seguimiento. */}
-        <button
-          type="button"
-          onClick={() => onChangeView("compras")}
-          className="
-            group flex w-full items-center justify-between gap-5
-            border-b border-white/20 px-6 py-7 text-left
-            transition-colors hover:bg-[#c7c7c7] hover:text-black
-          "
-        >
-          <div className="min-w-0">
-            
-            <h2
-              className={`${khInterferenceBoldFont.className} mt-2 text-[30px] uppercase leading-none`}
-            >
-              Pedidos
-            </h2>
-            <p
-              className={`${khInterferenceLightFont.className} mt-3 max-w-[235px] text-[12px] leading-[1.2] text-white/70 group-hover:text-black/70`}
-            >
-              Revisa tus pedidos recientes y el resumen de cada compra.
-            </p>
-          </div>
-          <ChevronRight
-            className="
-              size-6 shrink-0 transition-transform
-              group-hover:translate-x-1
-            "
-            strokeWidth={1.8}
-          />
-        </button>
-
-        {/* ACCESO 02 - INFO: abre los datos que el checkout utiliza para autocompletar. */}
-        <button
-          type="button"
-          onClick={() => onChangeView("info")}
-          className="
-            group flex w-full items-center justify-between gap-5 px-6 py-7
-            text-left transition-colors hover:bg-[#c7c7c7] hover:text-black
-          "
-        >
-          <div className="min-w-0">
-            
-            <h2
-              className={`${khInterferenceBoldFont.className} mt-2 text-[30px] uppercase leading-none`}
-            >
-              Info
-            </h2>
-            <p
-              className={`${khInterferenceLightFont.className} mt-3 
-              max-w-[235px] text-[12px] leading-[1.2] text-white/70
-               group-hover:text-black/70`}
-            >
-              Completa tu informacion personal y realiza tus compras mas rapido.
-            </p>
-          </div>
-          <ChevronRight
-            className="
-              size-6 shrink-0 transition-transform
-              group-hover:translate-x-1
-            "
-            strokeWidth={1.8}
-          />
-        </button>
-      </nav>
-
-      {/* PIE DEL MENU: accion separada y visualmente secundaria para cerrar sesion. */}
-      <footer className="mt-auto border-t border-white/20 px-6 py-6">
-        <button
-          type="button"
-          onClick={onLogout}
-          className={`${khInterferenceRegularFont.className}
-            w-full border border-white/40 px-4 py-3 text-left
-            text-[12px] uppercase transition-colors hover:bg-white
-             hover:text-black`}
-        >
-          Cerrar sesion
-        </button>
-      </footer>
+      <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
+        <section className="rounded-[5px] bg-[#efefef] p-5">
+          <h3 className="text-lg font-medium">Datos de envío</h3>
+          <p className="mt-2 text-sm leading-snug text-[#666]">{hasAddress ? `${profile?.calle} ${profile?.numero ?? ""}, ${profile?.comuna}, ${profile?.region}` : "Aún no tienes una dirección registrada. Agrega una para facilitar tus próximos pedidos."}</p>
+          <button type="button" onClick={() => onChangeView("info")} className="ml-auto mt-4 flex min-h-11 items-center gap-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-black">
+            {hasAddress ? "Ver y editar" : "Agregar"} <span className="grid size-8 place-items-center rounded-[3px] bg-black text-white"><Plus size={17} /></span>
+          </button>
+        </section>
+        <section className="flex min-h-[180px] flex-col rounded-[5px] bg-[#efefef] p-5">
+          <h3 className="text-lg font-medium">Pedidos</h3>
+          <p className="mt-2 max-w-[250px] text-sm leading-snug text-[#666]">Revisa tus pedidos y mantente al tanto de tus compras.</p>
+          <button type="button" onClick={() => onChangeView("compras")} className="ml-auto mt-auto flex min-h-11 items-center gap-2 rounded-[5px] bg-black px-4 text-sm text-white hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Ver pedidos <ArrowRight size={16} /></button>
+        </section>
+        <button type="button" onClick={onLogout} className="mx-auto mt-auto min-h-11 px-4 pt-3 text-sm text-[#666] underline-offset-4 hover:text-black hover:underline">Cerrar sesión</button>
+      </div>
     </div>
   );
 }

@@ -1,64 +1,39 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Image from "next/image";
-import localFont from "next/font/local";
-import { DialogClose } from "@/components/ui/dialog";
+import { DialogClose, DialogTitle } from "@/components/ui/dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const interference = localFont({
-  src: "../fonts/KHInterferenceTRIAL-Regular.otf",
-  display: "swap",
-});
 
 type AuthCardProps = {
   title?: string;
   children: ReactNode;
   className?: string;
-  compact?: boolean;
 };
 
 export function AuthCard({
   title,
   children,
   className,
-  compact = false,
 }: AuthCardProps) {
   return (
     <section
       className={cn(
-        interference.className,
-        "relative w-full max-w-[560px]  bg-black px-6 py-8 text-white shadow-2xl sm:px-10 sm:py-10 md:px-14",
-        compact ? "md:py-14" : "md:py-12",
+        "relative mx-auto w-full max-w-[527px] bg-white px-6 pb-10 pt-16 text-black shadow-2xl tracking-[-0.07em] sm:px-16 sm:pb-14 sm:pt-20",
         className
       )}
     >
       <DialogClose asChild>
-        <button className="absolute right-5 top-5 
-        inline-flex size-9 cursor-pointer items-center 
-        justify-center border border-white/15
-         text-white/70 transition hover:border-white/40 
-         hover:text-white">
+        <button type="button" className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-[#f2f2f2] text-black transition-colors hover:bg-[#e5e5e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
           <X className="size-4" />
           <span className="sr-only">Cerrar</span>
         </button>
       </DialogClose>
 
-      <Image
-        src="/icons/op/white_ilust.png"
-        alt="Eden"
-        width={96}
-        height={96}
-        priority
-        className="mb-6 size-14 object-contain sm:mb-8 sm:size-20 md:size-24"
-      />
-
       {title ? (
-        <h1 className="mb-5 text-[26px] leading-none 
-        tracking-[0] text-white sm:text-[32px] md:text-[34px]">
+        <DialogTitle className="text-[32px] font-semibold leading-tight">
           {title}
-        </h1>
+        </DialogTitle>
       ) : null}
 
       {children}
@@ -67,10 +42,10 @@ export function AuthCard({
 }
 
 export const authInputClassName =
-  "h-[52px] border-0 bg-[#232323] px-4 font-sans text-[12px] normal-case tracking-normal text-white shadow-none placeholder:uppercase placeholder:tracking-[0] placeholder:text-white/25 focus-visible:ring-1 focus-visible:ring-white/45 sm:h-14 sm:px-5 sm:text-[13px]";
+  "h-[50px] rounded-[5px] border border-[#bababa] bg-white pl-12 text-base text-black shadow-none placeholder:text-[#818181] focus-visible:border-black focus-visible:ring-1 focus-visible:ring-black";
 
 export const authPrimaryButtonClassName =
-  "h-[52px]  bg-[#bdbdbd] text-[16px] font-normal uppercase tracking-[0] text-white shadow-none transition hover:bg-white hover:text-black disabled:bg-[#7d7d7d] sm:h-[58px] sm:text-[18px]";
+  "h-[50px] cursor-pointer rounded-[5px] bg-black text-base font-medium text-white hover:bg-black/85 disabled:opacity-50";
 
 export const authLinkClassName =
-  "cursor-pointer text-[11px] uppercase tracking-[0] text-white/70 transition hover:text-white sm:text-[13px]";
+  "min-h-11 cursor-pointer text-sm text-black underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-black";

@@ -43,6 +43,7 @@ export async function registerUserAction(
   const email = formData.get("email")?.toString().trim();
   const password = formData.get("password")?.toString();
   const confirmPassword = formData.get("confirm_password")?.toString();
+  const turnstileToken = formData.get("cf-turnstile-response")?.toString();
 
   if (!email || !password || !confirmPassword) {
 
@@ -59,6 +60,11 @@ export async function registerUserAction(
       message: "Las contraseñas no coinciden.",
     };
   }
+  const domain = email.toLowerCase().split("@").pop() ?? "";
+  if (["example.com", "example.org", "example.net"].some((reserved) => domain === reserved || domain.endsWith(`.${reserved}`))) {
+    return { ok: false, message: "Usa una dirección de correo válida para registrarte." };
+  }
+  if (!turnstileToken || turnstileToken.length > 2048) return { ok: false, message: "Completa la verificación de seguridad e inténtalo de nuevo." };
 
   if (password.length < 12 || new TextEncoder().encode(password).length > 72 || email.length > 254) return {ok:false,message:"Usa una contraseña de al menos 12 caracteres (máximo 72 bytes)."};
   const username = email;
@@ -70,7 +76,7 @@ export async function registerUserAction(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ username, email, password }),
+      body: JSON.stringify({ username, email, password, turnstileToken }),
     });
 
     const raw = await res.text();

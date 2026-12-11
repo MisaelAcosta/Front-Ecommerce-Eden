@@ -171,7 +171,7 @@ export function CheckoutForm({ onPay, isPaying, error }: {
           </span>
           <div className="min-w-0">
             <p className="text-base font-medium">Blue Express</p>
-            <p className="mt-1 text-sm leading-snug text-black/65">Despachamos tu pedido en 1–2 días hábiles después de tu compra. El tiempo de entrega depende de tu ubicación.</p>
+            <p className="mt-1 text-sm leading-snug text-black/65">Despachamos tu pedido en 1–3 días hábiles después de tu compra. El tiempo de entrega depende de tu ubicación.</p>
           </div>
         </div>
         {!step03.region && <p className="mt-2 text-sm text-black/65">Selecciona una región para calcular el envío.</p>}

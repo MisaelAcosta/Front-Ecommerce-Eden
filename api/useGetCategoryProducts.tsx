@@ -12,6 +12,9 @@ type UseGetCategoryProductProps = {
   pageSize?: number;
   searchTerm?: string;
   sortBy?: "default" | "price-asc" | "price-desc" | "recent";
+  minPrice?: number;
+  maxPrice?: number;
+  newestOnly?: boolean;
 };
 
 type StrapiProductResponse = {
@@ -26,11 +29,15 @@ export const useGetCategoryProduct = ({
   pageSize = 12,
   searchTerm = "",
   sortBy = "default",
+  minPrice,
+  maxPrice,
+  newestOnly = false,
 }: UseGetCategoryProductProps) => {
   const [products, setProducts] = useState<ProductType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,6 +64,9 @@ export const useGetCategoryProduct = ({
           params.set("filters[$or][0][productName][$containsi]", term);
           params.set("filters[$or][1][productName2][$containsi]", term);
         }
+        if (minPrice !== undefined) params.set("filters[price][$gte]", String(minPrice));
+        if (maxPrice !== undefined) params.set("filters[price][$lte]", String(maxPrice));
+        if (newestOnly) params.set("filters[newProduct][$eq]", "true");
 
         params.set("pagination[page]", String(page));
         params.set("pagination[pageSize]", String(pageSize));
@@ -100,6 +110,7 @@ export const useGetCategoryProduct = ({
 
         const pageCount = json?.meta?.pagination?.pageCount ?? 1;
         setTotalPages(pageCount > 0 ? pageCount : 1);
+        setTotal(json?.meta?.pagination?.total ?? normalized.length);
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === "AbortError") return;
 
@@ -107,6 +118,7 @@ export const useGetCategoryProduct = ({
         setError(err instanceof Error ? err.message : "Unknown error");
         setProducts([]);
         setTotalPages(1);
+        setTotal(0);
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -117,7 +129,7 @@ export const useGetCategoryProduct = ({
     fetchProducts();
 
     return () => controller.abort();
-  }, [categorySlug, subSlug, page, pageSize, searchTerm, sortBy]);
+  }, [categorySlug, subSlug, page, pageSize, searchTerm, sortBy, minPrice, maxPrice, newestOnly]);
 
-  return { products, loading, error, totalPages };
+  return { products, loading, error, totalPages, total };
 };
