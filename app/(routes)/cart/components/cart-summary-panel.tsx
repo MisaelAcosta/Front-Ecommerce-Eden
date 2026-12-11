@@ -1,20 +1,23 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { ArrowRight, ShoppingBag, X } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { CartRecommendations } from "./cart-recommendations";
 import { useCart } from "@/hooks/use-cart";
 import { formatPrice } from "@/lib/formatPrice";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import {
   Sheet,
   SheetContent,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
   Drawer,
   DrawerClose,
   DrawerContent,
+  DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
 import {
@@ -30,102 +33,38 @@ function formatSummaryPrice(value: number) {
   return formatPrice(value).replace("$", "").trim();
 }
 
-function SwipeContinueButton({
-  disabled,
-  onComplete,
-}: {
-  disabled: boolean;
-  onComplete: () => void;
-}) {
-  const trackRef = useRef<HTMLButtonElement | null>(null);
-  const [dragX, setDragX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const thumbSize = 72;
-
-  const getMaxDrag = () => {
-    const width = trackRef.current?.getBoundingClientRect().width ?? 0;
-    return Math.max(0, width - thumbSize - 4);
-  };
-
-  const updateDrag = (event: PointerEvent<HTMLButtonElement>) => {
-    if (disabled) return;
-
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect) return;
-
-    const next = event.clientX - rect.left - thumbSize / 2;
-    setDragX(Math.min(getMaxDrag(), Math.max(0, next)));
-  };
-
-  const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
-    if (disabled) return;
-
-    setIsDragging(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
-    updateDrag(event);
-  };
-
-  const handlePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
-    if (!isDragging) return;
-    updateDrag(event);
-  };
-
-  const handlePointerEnd = () => {
-    if (!isDragging) return;
-
-    const maxDrag = getMaxDrag();
-    const completed = maxDrag > 0 && dragX >= maxDrag * 0.78;
-
-    setIsDragging(false);
-
-    if (completed) {
-      setDragX(maxDrag);
-      window.setTimeout(onComplete, 100);
-      return;
-    }
-
-    setDragX(0);
-  };
-
-  return (
-    <button
-      ref={trackRef}
-      type="button"
-      disabled={disabled}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerEnd}
-      onPointerCancel={handlePointerEnd}
-      className={`${khInterferenceRegularFont.className} relative h-12 w-full
-       touch-none overflow-hidden bg-white/20 text-xs uppercase 
-       tracking-[0.16em] text-white/35 disabled:cursor-not-allowed 
-       disabled:opacity-45`}
-    >
-      <span className="pointer-events-none absolute inset-0 flex items-center
-       justify-center">
-        Continuar
-      </span>
-      <span
-        className={`absolute left-0.5 top-0.5 flex h-11 w-[68px] items-center 
-          justify-center  bg-white text-black shadow-sm transition-transform ${
-          isDragging ? "duration-0" : "duration-200"
-        }`}
-        style={{ transform: `translateX(${dragX}px)` }}
-      >
-        <ArrowRight size={18} />
-      </span>
-    </button>
-  );
-}
-
 function CartSummaryContent({
   mode,
   onContinue,
+  onContinueToProduct,
 }: {
   mode: "desktop" | "mobile";
   onContinue: () => void;
+  onContinueToProduct: (slug: string) => void;
 }) {
-  const { items, removeItem } = useCart();
+  const { items, removeItem, incQty, decQty } = useCart();
+  const [productNames, setProductNames] = useState<Record<string, string>>({});
+  const productSlugs = useMemo(() => [...new Set(items.filter((item) => item.kind === "product").map((item) => item.productSlug))].join("|"), [items]);
+  useEffect(() => {
+    if (!productSlugs) return;
+    const controller = new AbortController();
+    const slugs = productSlugs.split("|");
+    void Promise.all(slugs.map(async (slug) => {
+      try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products?filters[slug][$eq]=${encodeURIComponent(slug)}`, { signal: controller.signal });
+        if (!response.ok) return null;
+        const json = await response.json();
+        const product = json.data?.[0];
+        const name = product?.attributes?.productName ?? product?.productName;
+        return typeof name === "string" ? [slug, name] as const : null;
+      } catch {
+        return null;
+      }
+    })).then((entries) => {
+      if (!controller.signal.aborted) setProductNames(Object.fromEntries(entries.filter((entry) => entry !== null)));
+    });
+    return () => controller.abort();
+  }, [mode, productSlugs]);
   const subtotal = useMemo(
     () => items.reduce((acc, item) => acc + item.unitPrice * item.qty, 0),
     [items]
@@ -133,160 +72,109 @@ function CartSummaryContent({
 
   if (mode === "mobile") {
     return (
-      <div className="flex h-full min-h-[330px] flex-col bg-[#1B2C1C] 
-      px-8 pb-8 pt-10 text-white">
-        <h3
-          className={`${khInterferenceRegularFont.className} text-2xl 
-          uppercase tracking-normal text-white`}
-        >
-          Resumen
-        </h3>
-
-        <div className="mt-5 space-y-4">
+      <div className="flex min-h-0 flex-col bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-6 text-black tracking-[-0.07em] sm:px-8">
+        <DrawerTitle className="pr-10 text-xl font-medium text-black">Resumen</DrawerTitle>
+        <div className="mt-5 max-h-[min(32vh,260px)] overflow-y-auto">
           {items.length === 0 ? (
-            <p
-              className={`${khInterferenceLightFont.className} text-xs uppercase text-white/45`}
-            >
-              No hay productos en el carrito.
-            </p>
+            <p className="py-4 text-sm text-black/55">No hay productos en el carrito.</p>
           ) : (
             items.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start justify-between gap-3 text-white"
-              >
-                <p
-                  className={`${khInterferenceLightFont.className}
-                   min-w-0 flex-1 truncate text-xs uppercase text-white/60`}
-                >
-                  {item.variantName}
-                  {item.qty > 1 ? ` x${item.qty}` : ""}
-                </p>
-                <div className="flex items-center gap-1">
-                  <p
-                    className={`${khInterferenceLightFont.className} 
-                    whitespace-nowrap text-sm text-white`}
-                  >
-                    {formatSummaryPrice(item.unitPrice * item.qty)}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => removeItem(item.id)}
-                    className="text-white/70 transition-colors hover:text-white"
-                    aria-label="Eliminar producto"
-                  >
-                    <X size={14} />
-                  </button>
+              <div key={item.id} className="flex items-center gap-3 border-t border-black/10 py-4 first:border-t-0 first:pt-0">
+                <Image src={item.imageUrl} alt="" width={72} height={72} unoptimized className="h-16 w-16 shrink-0 rounded-[5px] bg-[#eee] object-cover min-[400px]:h-[72px] min-[400px]:w-[72px]" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 pt-1 text-sm leading-snug">
+                      <p className="break-words text-[#7d7d7d]">{item.kind === "product" ? productNames[item.productSlug] ?? item.variantName : item.variantName}</p>
+                      {item.kind === "product" && productNames[item.productSlug] && item.variantName.toLocaleLowerCase("es") !== productNames[item.productSlug].toLocaleLowerCase("es") && (
+                        <p className="break-words text-[#7d7d7d]">{item.variantName}</p>
+                      )}
+                      <p className="mt-1 font-medium text-black tabular-nums">{formatSummaryPrice(item.unitPrice * item.qty)}</p>
+                    </div>
+                    <button type="button" onClick={() => removeItem(item.id)} aria-label={`Eliminar ${item.variantName}`} className="-mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black/60 focus-visible:outline-2 focus-visible:outline-black"><X size={15} /></button>
+                  </div>
+                  {item.kind === "product" && <div className="mt-3 flex items-center justify-end gap-1">
+                    <button type="button" onClick={() => decQty(item.id)} disabled={item.qty <= 1} aria-label={`Reducir cantidad de ${item.variantName}`} className="flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e9e9e9]"><Minus size={14} /></span></button>
+                    <span className="min-w-5 text-center text-sm tabular-nums">{item.qty}</span>
+                    <button type="button" onClick={() => incQty(item.id)} aria-label={`Aumentar cantidad de ${item.variantName}`} className="flex h-11 w-11 items-center justify-center rounded-full"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e9e9e9]"><Plus size={14} /></span></button>
+                  </div>}
                 </div>
               </div>
             ))
           )}
         </div>
-
-        <div className="mt-8 h-px bg-white/15" />
-
-        <div className="mt-4 flex items-center justify-between">
-          <p
-            className={`${khInterferenceLightFont.className} text-xs uppercase
-             text-white/55`}
-          >
-            Total
-          </p>
-          <p className={`${khInterferenceRegularFont.className} text-sm  text-[#C0FF01]`}>
-            {formatSummaryPrice(subtotal)}
-          </p>
+        <div className="mt-5 flex items-center justify-between border-t border-black/25 pt-3 text-sm font-medium">
+          <p>Subtotal</p>
+          <p className="tabular-nums">{formatSummaryPrice(subtotal)}</p>
         </div>
-
-        <div className="mt-auto pt-10">
-          <SwipeContinueButton
-            disabled={items.length === 0}
-            onComplete={onContinue}
-          />
-        </div>
+        <button type="button" onClick={onContinue} disabled={items.length === 0} className="mt-5 min-h-14 w-full cursor-pointer rounded-[5px] bg-black px-4 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-45">
+          Continuar
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="flex h-full min-h-screen flex-col bg-[#1B2C1C] px-8 pb-8 pt-16
-     text-white">
-      <div>
-        <h3
-          className={`${khInterferenceRegularFont.className} text-2xl 
-          uppercase tracking-normal`}
-        >
-          Resumen
-        </h3>
-
-        <div className="mt-7 space-y-6">
+    <div className="flex h-full min-h-0 flex-col bg-white px-[22px] pb-7 pt-14 text-black tracking-[-0.07em]">
+      <SheetTitle className="text-[40px] font-medium leading-none text-black">Resumen</SheetTitle>
+      <div className="mt-12 min-h-0 flex-1 overflow-y-auto">
+        <div className="divide-y divide-black/10">
           {items.length === 0 ? (
-            <p
-              className={`${khInterferenceLightFont.className} text-xs 
-              uppercase text-white/45`}
-            >
+            <p className="text-sm text-black/55">
               No hay productos en el carrito.
             </p>
           ) : (
             items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3  p-3 pr-4"
+                className="flex gap-3 py-5 first:pt-0"
               >
                 <Image
                   src={item.imageUrl}
                   alt={item.variantName}
-                  width={54}
-                  height={54}
-                  className="h-[54px] w-[54px] shrink-0 object-cover"
+                  width={80}
+                  height={80}
+                  unoptimized
+                  className="h-20 w-20 shrink-0 bg-[#eee] object-cover"
                 />
-                <div className="min-w-0 flex-1">
-                  <p
-                    className={`${khInterferenceLightFont.className} truncate text-xs uppercase leading-4 text-white/55`}
-                  >
-                    {item.variantName}
-                    {item.qty > 1 ? ` x${item.qty}` : ""}
-                  </p>
-                  <p
-                    className={`${khInterferenceLightFont.className} mt-1 text-sm text-white`}
-                  >
-                    {formatSummaryPrice(item.unitPrice * item.qty)}
-                  </p>
+                <div className="flex min-w-0 flex-1 flex-col justify-between">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 text-[15px] leading-snug">
+                      <p className="break-words">{item.kind === "product" ? productNames[item.productSlug] ?? item.variantName : "Impresión 3D"}</p>
+                      {(item.kind !== "product" || (productNames[item.productSlug] && item.variantName.toLocaleLowerCase("es") !== productNames[item.productSlug].toLocaleLowerCase("es"))) && (
+                        <p className="break-words text-[#878787]">{item.variantName}</p>
+                      )}
+                    </div>
+                    <button type="button" onClick={() => removeItem(item.id)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-black/5" aria-label={`Eliminar ${item.variantName}`}>
+                      <X size={15} />
+                    </button>
+                  </div>
+                  <div className="flex items-end justify-between gap-2">
+                    <p className="text-[15px] tabular-nums">{formatSummaryPrice(item.unitPrice * item.qty)}</p>
+                    {item.kind === "product" && <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => decQty(item.id)} disabled={item.qty <= 1} aria-label={`Reducir cantidad de ${item.variantName}`} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eaeaea] disabled:opacity-40"><Minus size={14} /></button>
+                      <span className="min-w-4 text-center text-sm tabular-nums">{item.qty}</span>
+                      <button type="button" onClick={() => incQty(item.id)} aria-label={`Aumentar cantidad de ${item.variantName}`} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eaeaea]"><Plus size={14} /></button>
+                    </div>}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => removeItem(item.id)}
-                  className="self-start text-white/55 
-                  transition-colors hover:text-white"
-                  aria-label="Eliminar producto"
-                >
-                  <X size={16} />
-                </button>
               </div>
             ))
           )}
         </div>
-      </div>
-
-      <div className="mt-auto border-t border-white/15 pt-7">
-        <div className="flex items-center justify-between">
-          <p
-            className={`${khInterferenceLightFont.className} text-xs uppercase text-white/55`}
-          >
-            Total
-          </p>
-          <p className={`${khInterferenceRegularFont.className} text-sm text-[#C0FF01]`}>
-            {formatSummaryPrice(subtotal)}
-          </p>
+        <div className="mt-5 flex items-center justify-between border-t border-black/20 pt-4 text-[15px]">
+          <p>Subtotal</p>
+          <p className="tabular-nums">{formatSummaryPrice(subtotal)}</p>
         </div>
-
+      </div>
+      <div className="mt-auto">
+        <CartRecommendations items={items} onOpenProduct={(slug) => {
+          onContinueToProduct(slug);
+        }} />
         <button
           type="button"
           onClick={onContinue}
           disabled={items.length === 0}
-          className={`${khInterferenceRegularFont.className} mx-auto cursor-pointer 
-          mt-9 block w-[194px] bg-white px-4 py-3 text-xs 
-          uppercase tracking-normal text-black transition-opacity 
-          hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45`}
+          className="mt-7 block min-h-14 w-full cursor-pointer rounded-[5px] bg-black px-4 text-base font-medium text-white transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45"
         >
           Continuar
         </button>
@@ -356,6 +244,11 @@ export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
     setMobileOpen(false);
     window.setTimeout(() => navigateWithTransition("/cart"), 120);
   };
+  const handleOpenProduct = (slug: string) => {
+    setDesktopOpen(false);
+    setMobileOpen(false);
+    window.setTimeout(() => navigateWithTransition(`/product/${slug}`), 120);
+  };
 
   return (
     <>
@@ -364,9 +257,10 @@ export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
           <SheetTrigger asChild>{trigger}</SheetTrigger>
           <SheetContent
             side="right"
-            className="w-full overflow-y-auto border-l-0 bg-[#090909] p-0 text-white [&>button]:right-8 [&>button]:top-9 [&>button]:text-white sm:w-[326px]"
+            aria-describedby={undefined}
+            className="w-full overflow-hidden border-l-0 bg-white p-0 text-black [&>button]:right-5 [&>button]:top-6 [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-[#eeeeee] [&>button]:p-2 [&>button]:text-black sm:w-[375px] sm:max-w-[375px]"
           >
-            <CartSummaryContent mode="desktop" onContinue={handleContinue} />
+            <CartSummaryContent mode="desktop" onContinue={handleContinue} onContinueToProduct={handleOpenProduct} />
           </SheetContent>
         </Sheet>
       </div>
@@ -374,12 +268,12 @@ export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
       <div className="lg:hidden">
         <Drawer open={mobileOpen} onOpenChange={setMobileOpen} direction="bottom">
           <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-          <DrawerContent className="max-h-[86vh] overflow-y-auto  border-t-0 bg-[#090909] p-0 text-white [&>div:first-child]:hidden">
-            <DrawerClose className="absolute right-5 top-5 z-10 text-white transition-colors hover:text-white/70">
+          <DrawerContent aria-describedby={undefined} className="max-h-[86vh] overflow-y-auto rounded-t-[10px] border-t-0 bg-white p-0 text-black [&>div:first-child]:hidden">
+            <DrawerClose className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#eeeeee] text-black transition-colors hover:bg-[#dddddd]">
               <X size={22} />
               <span className="sr-only">Cerrar resumen</span>
             </DrawerClose>
-            <CartSummaryContent mode="mobile" onContinue={handleContinue} />
+            <CartSummaryContent mode="mobile" onContinue={handleContinue} onContinueToProduct={handleOpenProduct} />
           </DrawerContent>
         </Drawer>
       </div>

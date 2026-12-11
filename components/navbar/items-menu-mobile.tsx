@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowUpRight, Instagram, Menu, X, Youtube } from "lucide-react";
-import localFont from "next/font/local";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { createPortal } from "react-dom";
@@ -14,18 +13,6 @@ import type {
   ProfileData,
 } from "@/components/profile/profile-types";
 import TransitionLink from "@/components/transition-link";
-
-const maratypeFont = localFont({
-  src: "../fonts/Maratype.otf",
-  display: "swap",
-});
-
-const khInterferenceBoldFont = localFont({
-  src: "../fonts/KHInterferenceTRIAL-Bold.otf",
-  weight: "700",
-  style: "normal",
-  display: "swap",
-});
 
 // Animacion radial del overlay para mantener el efecto actual del menu.
 const overlayVariants = (originPx: string): Variants => ({
@@ -173,7 +160,7 @@ export default function ItemsMenuMobile({ scrolled }: ItemsMenuMobileProps) {
       {isOpen && (
         <motion.div
           key="overlay"
-          className="fixed inset-0 z-[3000] isolate bg-[#1B2C1C]"
+          className="fixed inset-0 z-[3000] isolate bg-[#1B2C1C] tracking-[-0.07em]"
           variants={overlayVariants(originPx)}
           initial="initial"
           animate="animate"
@@ -225,8 +212,7 @@ export default function ItemsMenuMobile({ scrolled }: ItemsMenuMobileProps) {
                       </span>
                       <TransitionLink
                         href={item.href}
-                        className={`${maratypeFont.className} block text-8xl 
-                        leading-none tracking-tighter text-white sm:text-6xl`}
+                        className="block text-[clamp(2.5rem,10vw,4.5rem)] font-semibold leading-none tracking-[-0.07em] text-white"
                         onClick={closeMenu}
                       >
                         {item.label}
@@ -267,28 +253,26 @@ export default function ItemsMenuMobile({ scrolled }: ItemsMenuMobileProps) {
 
               {/* Footer del overlay con links externos. */}
               <motion.div variants={itemVariants} className="pb-10">
-                <div className="mb-4 pl-3 text-xs text-white/50">(REDES)</div>
+                <div className="mb-4 pl-3 text-xs text-white/50">(Redes)</div>
 
                 <div className="flex items-center justify-between gap-4 px-3 text-xl">
                   <TransitionLink
                     href="https://www.instagram.com/eden.3d_/"
                     target="_blank"
-                    className={`${khInterferenceBoldFont.className} inline-flex 
-                    items-center gap-2 tracking-wide text-white/90`}
+                    className="inline-flex items-center gap-2 font-bold tracking-[-0.07em] text-white/90"
                   >
                     <Instagram className="h-4 w-4" />
-                    INSTAGRAM
+                    Instagram
                     <ArrowUpRight className="h-4 w-4 text-white/60" />
                   </TransitionLink>
 
                   <TransitionLink
                     href="https://youtube.com"
                     target="_blank"
-                    className={`${khInterferenceBoldFont.className} inline-flex 
-                    items-center gap-2 tracking-wide text-white/90`}
+                    className="inline-flex items-center gap-2 font-bold tracking-[-0.07em] text-white/90"
                   >
                     <Youtube className="h-5 w-5" />
-                    YOUTUBE
+                    YouTube
                     <ArrowUpRight className="h-4 w-4 text-white/90" />
                   </TransitionLink>
                 </div>

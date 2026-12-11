@@ -2,88 +2,78 @@
 
 import localFont from "next/font/local";
 import Link from "next/link";
-import { SubscriptionForm } from "@/components/subscription-form";
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 const maratype = localFont({
   src: "./fonts/Maratype.otf",
 });
 
-const khInterferenceBold = localFont({
-  src: "./fonts/KHInterferenceTRIAL-Bold.otf",
-});
-
-const khInterferenceLight = localFont({
-  src: "./fonts/KHInterferenceTRIAL-Light.otf",
-});
-
 const exploreLinks = [
-  { label: "CATALOGO", href: "/category/todos-los-productos" },
-  { label: "SERVICIOS", href: "/servicio" },
-  { label: "IMPRIME", href: "/cotiza" },
-  { label: "SOBRE NOSOTROS", href: "/explora#sobre-nosotros" },
+  { label: "Catálogo", href: "/category/todos-los-productos" },
+  { label: "Servicios", href: "/servicio" },
+  { label: "Imprime", href: "/cotiza" },
+  { label: "Sobre nosotros", href: "/explora#sobre-nosotros" },
 ];
 
 const categoryLinks = [
-  { label: "LIBROS", href: "/category/libros" },
-  { label: "SOPORTES", href: "/category/soporte" },
-  { label: "GEEK", href: "/category/geek" },
+  { label: "Libros", href: "/category/libros" },
+  { label: "Soportes", href: "/category/soporte" },
+  { label: "Geek", href: "/category/geek" },
 ];
 
 const policyLinks = [
-  { label: "POLITICAS DE PRIVACIDAD", href: "/explora#politicas-privacidad" },
-  { label: "TERMINOS Y CONDICIONES", href: "/explora#terminos-condiciones" },
+  { label: "Políticas de privacidad", href: "/explora#politicas-privacidad" },
+  { label: "Términos y condiciones", href: "/explora#terminos-condiciones" },
 ];
 
 export default function Footer() {
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   return (
     <footer className="overflow-hidden border-t border-white/20
-     bg-[#111111] text-white">
+     bg-[#111111] tracking-[-0.07em] text-white">
       <div className="w-full px-9 pb-10 pt-10 sm:px-29 lg:px-44 ">
         {/* Contenido superior */}
         <div
           className="grid grid-cols-2 gap-x-8 gap-y-11
-          lg:grid-cols-[minmax(280px,1fr)_150px_190px_130px]
+          lg:grid-cols-3
           lg:items-start lg:gap-x-12 lg:pb-10"
         >
-          <section
-            className="col-span-2 max-w-[320px] lg:col-span-1"
-            aria-label="Suscripción"
-          >
-            <p
-              className={`${khInterferenceLight.className}
-              text-[13px] leading-[1.05] text-white sm:text-base`}
-            >
-              SUSCRÍBETE Y RECIBE OFERTAS
-              <br />
-              EXCLUSIVAS
-            </p>
-
-            <SubscriptionForm variant="footer" />
-          </section>
-
           <nav aria-label="Explora">
             <h2
-              className={`${khInterferenceLight.className}
-              mb-4 text-[14px] lg:text-base text-white/55`}
+              className="mb-4 text-[14px] text-white/55 lg:text-base"
             >
-              EXPLORA
+              Explora
             </h2>
 
             <ul
-              className={`${khInterferenceLight.className}
-              space-y-3 text-base leading-[1.15]`}
+              className="space-y-3 text-base leading-[1.15]"
             >
               {exploreLinks.map((link) => (
                 <li key={link.label}>
-                  <Link
-                    className="transition-opacity hover:opacity-60 text-[14px] lg:text-base"
-                    href={link.href}
-                  >
-                    {link.label}
-                  </Link>
+                  <div className="flex items-center gap-1">
+                    <Link
+                      className="text-[14px] transition-opacity hover:opacity-60 lg:text-base"
+                      href={link.href}
+                    >
+                      {link.label}
+                    </Link>
+                    {link.href === "/category/todos-los-productos" && (
+                      <button
+                        type="button"
+                        aria-label={categoriesOpen ? "Cerrar categorías" : "Mostrar categorías"}
+                        aria-expanded={categoriesOpen}
+                        aria-controls="footer-categories"
+                        onClick={() => setCategoriesOpen((open) => !open)}
+                        className="flex h-11 w-11 items-center justify-center rounded-md transition-colors hover:text-[#ADFE00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        <ChevronDown aria-hidden="true" size={16} className={`transition-transform motion-reduce:transition-none ${categoriesOpen ? "rotate-180" : ""}`} />
+                      </button>
+                    )}
+                  </div>
 
-                  {link.label === "CATALOGO" && (
-                    <ul className="mt-2 space-y-2 border-l border-white/20 pl-3 text-[11px] text-white/60 lg:text-xs">
+                  {link.href === "/category/todos-los-productos" && (
+                    <ul id="footer-categories" hidden={!categoriesOpen} className="mt-2 space-y-2 border-l border-white/20 pl-3 text-[11px] text-white/60 lg:text-xs">
                       {categoryLinks.map((category) => (
                         <li key={category.label}>
                           <Link
@@ -103,15 +93,13 @@ export default function Footer() {
 
           <nav aria-label="Politicas">
             <h2
-              className={`${khInterferenceLight.className}
-              mb-4 text-[14px] text-white/55 lg:text-base`}
+              className="mb-4 text-[14px] text-white/55 lg:text-base"
             >
-              POLITICAS
+              Políticas
             </h2>
 
             <ul
-              className={`${khInterferenceLight.className}
-              space-y-3 text-base leading-[1.15]`}
+              className="space-y-3 text-base leading-[1.15]"
             >
               {policyLinks.map((link) => (
                 <li key={link.label}>
@@ -128,22 +116,20 @@ export default function Footer() {
 
           <address className="not-italic" aria-label="Contáctanos">
             <h2
-              className={`${khInterferenceLight.className}
-              mb-4 text-[14px] lg:text-base text-white/55`}
+              className="mb-4 text-[14px] text-white/55 lg:text-base"
             >
-              CONTÁCTANOS
+              Contáctanos
             </h2>
 
             <ul
-              className={`${khInterferenceLight.className}
-              space-y-4 text-base leading-none`}
+              className="space-y-4 text-base leading-none"
             >
               <li>
                 <a
                   className="transition-opacity hover:opacity-60 text-[14px] lg:text-base"
                   href="mailto:EdenCorreos@gmail.com"
                 >
-                  EMAIL
+                  Email
                 </a>
               </li>
 
@@ -152,7 +138,7 @@ export default function Footer() {
                   className="transition-opacity hover:opacity-60 text-[14px] lg:text-base"
                   href="tel:+56931107284"
                 >
-                  WHATSAPP
+                  WhatsApp
                 </a>
               </li>
 
@@ -163,7 +149,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  INSTAGRAM
+                  Instagram
                 </a>
               </li>
             </ul>
@@ -173,12 +159,11 @@ export default function Footer() {
         {/* Texto gigante inferior */}
         <div className="relative mt-16">
           <p
-            className={`${khInterferenceLight.className}
-            absolute right-0 top-[-22px] lg:top-[-55px] 
+            className="absolute right-0 top-[-22px] lg:top-[-55px]
             text-[10px] leading-none  text-[#ADFE00]/45
-            sm:text-[11px] lg:text-base `}
+            sm:text-[11px] lg:text-base"
           >
-            &copy; 2026 EDEN. TODOS LOS DERECHOS RESERVADOS
+            &copy; 2026 Eden. Todos los derechos reservados
           </p>
 
           <h1

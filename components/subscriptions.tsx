@@ -1,11 +1,5 @@
 import Image from "next/image";
-import localFont from "next/font/local";
 import { SubscriptionForm } from "@/components/subscription-form";
-import { khInterferenceRegularFont } from "@/app/(routes)/cart/components/cart-fonts";
-
-const khInterferenceLight = localFont({
-  src: "./fonts/KHInterferenceTRIAL-Light.otf",
-});
 
 export default function Subscriptions() {
   return (
@@ -23,7 +17,7 @@ export default function Subscriptions() {
          ============================================================== */}
       <div
         className="
-          relative min-h-[460px] overflow-hidden bg-[#1B2C1C]
+          relative min-h-[460px] overflow-hidden rounded-[15px] bg-[#1B2C1C]
           sm:min-h-[330px]
           lg:min-h-0 lg:aspect-[3.3/1]
         "
@@ -56,25 +50,6 @@ export default function Subscriptions() {
         <div aria-hidden="true" className="absolute inset-0 bg-black/30" />
 
         {/* ============================================================
-            DESCRIPCION: ESQUINA SUPERIOR DERECHA
-            `right-5/top-5` mueve este texto dentro de la imagen.
-            `max-w` evita que invada el titulo central en pantallas pequenas.
-           ============================================================ */}
-        <p
-          className={`
-            ${khInterferenceLight.className}
-            absolute right-5 top-5 z-10 max-w-[310px]
-            text-right text-[14px] uppercase leading-[1.15]
-             text-[#ADFE00]
-            sm:max-w-[260px] sm:text-xs
-            lg:right-7 lg:top-6
-          `}
-        >
-          RECIBE OFERTAS EXCLUSIVAS, DESCUENTOS ESPECIALES Y ENTERATE ANTES
-          QUE NADIE DE NUESTRAS NUEVAS COLECCIONES.
-        </p>
-
-        {/* ============================================================
             CONTENIDO CENTRAL: TITULO Y FORMULARIO
             Este grupo esta centrado sobre la imagen. `gap-4` controla la
             separacion entre [SUSCRIBETE] y el rectangulo para el correo.
@@ -82,20 +57,22 @@ export default function Subscriptions() {
         <div
           className="
             absolute inset-0 z-10 flex flex-col items-center justify-center
-            px-5 pt-12
-            lg:pt-0
+            px-5
           "
         >
           {/* TITULO CENTRAL: cambiar `text-4xl` ajusta su tamano en movil. */}
           <h2
             className={`
-              ${khInterferenceRegularFont.className}
-              text-center text-4xl uppercase leading-none text-[#ADFE00]
+              text-center text-4xl font-semibold leading-none tracking-[-0.07em] text-white
               sm:text-5xl
             `}
           >
-            [SUSCRIBETE]
+            Suscríbete
           </h2>
+          <p className="mt-3 max-w-[390px] text-center text-base leading-snug tracking-[-0.07em] text-white">
+            Recibe ofertas exclusivas, descuentos especiales y entérate antes
+            que nadie de nuestras nuevas colecciones.
+          </p>
 
           {/* FORMULARIO: conserva el envio a /api/subscriptions y Strapi. */}
           <div className="mt-4 w-full max-w-[390px]">

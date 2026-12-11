@@ -4,7 +4,6 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import localFont from "next/font/local";
 import TransitionLink from "@/components/transition-link";
 import ScrambleHover from "@/components/fancy/text/scramble-hover";
 import { useGetCategories } from "@/api/useGetCategories";
@@ -21,11 +20,6 @@ import {
 } from "@/components/navbar/navbar-config";
 import { toAbsUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
-
-const desktopNavFont = localFont({
-  src: "../fonts/KHInterferenceTRIAL-Light.otf",
-  display: "swap",
-});
 
 type MenuListProps = {
   pathname: string;
@@ -57,19 +51,17 @@ const CatalogMenu = ({ pathname }: { pathname: string }) => {
           foco de teclado y toque, sin afectar el menú móvil. */}
       <NavigationMenuTrigger
         className={cn(
-          desktopNavFont.className,
-          "h-auto bg-transparent px-3 py-2 text-[12px] font-normal tracking-[0.24em] text-white/80 hover:bg-transparent hover:text-[#C0FF01] focus:bg-transparent xl:text-[13px]",
+          "h-auto bg-transparent px-3 py-2 text-[12px] font-normal tracking-[-0.07em] text-white/80 hover:bg-transparent hover:text-[#C0FF01] focus:bg-transparent xl:text-[13px]",
           catalogIsCurrent && "text-[#C0FF01]"
         )}
       >
-        CATALOGO
+        Catálogo
       </NavigationMenuTrigger>
 
       {/* PANEL BAJO NAVBAR: se alinea horizontalmente con el trigger Catálogo.
           El offset de 24 px lo inicia después de la barra, evitando superponerla. */}
       <NavigationMenuContent className={cn(
-        desktopNavFont.className,
-        "!left-0 !top-[calc(100%+24px)] !mt-0 w-[650px] rounded-[10px] border border-white/10 !bg-[rgba(34,34,34,0.76)] p-0 !text-white shadow-2xl backdrop-blur-xs"
+        "!left-0 !top-[calc(100%+24px)] !mt-0 w-[650px] rounded-[10px] border border-white/10 !bg-[rgba(34,34,34,0.76)] p-0 tracking-[-0.07em] !text-white shadow-2xl backdrop-blur-xs"
       )}>
         <div className="grid grid-cols-[1fr_260px]">
           <div className="p-3">
@@ -97,8 +89,8 @@ const CatalogMenu = ({ pathname }: { pathname: string }) => {
                       index < catalogCategories.length - 1 && "border-b border-white/15"
                     )}
                   >
-                    <span className="block text-[13px] font-semibold uppercase 
-                    tracking-[0.08em]">
+                    <span className="block text-[13px] font-semibold
+                    tracking-[-0.07em]">
                       {category.categoryName}
                     </span>
                     <span aria-hidden="true" className="text-base leading-none">
@@ -117,7 +109,7 @@ const CatalogMenu = ({ pathname }: { pathname: string }) => {
             <TransitionLink
               href="/category/todos-los-productos"
               className="mt-3 inline-flex px-3 py-2 text-[11px] font-semibold 
-              uppercase tracking-[0.14em] text-white/70 transition-colors
+              tracking-[-0.07em] text-white/70 transition-colors
                hover:text-[#C0FF01]"
             >
               Ver todo el catálogo 
@@ -145,8 +137,8 @@ const CatalogMenu = ({ pathname }: { pathname: string }) => {
               className="object-cover transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-4 pb-4 pt-12 text-white">
-              <p className="text-[10px] tracking-[0.2em] text-white/65">CATEGORÍA</p>
-              <p className="mt-1 text-lg font-semibold uppercase leading-none">
+              <p className="text-[10px] tracking-[-0.07em] text-white/65">Categoría</p>
+              <p className="mt-1 text-lg font-semibold leading-none">
                 {activeCategory?.categoryName ?? "Catálogo"}
               </p>
             </div>
@@ -199,8 +191,7 @@ const MenuList = ({ pathname }: MenuListProps) => {
                 <TransitionLink
                   href={item.href}
                   className={cn(
-                    desktopNavFont.className,
-                    "group relative inline-flex items-center px-3 py-2 text-[12px] tracking-[0.24em] transition-colors duration-300 xl:text-[13px]",
+                    "group relative inline-flex items-center px-3 py-2 text-[12px] tracking-[-0.07em] transition-colors duration-300 xl:text-[13px]",
                     isCurrent
                       ? "text-[#C0FF01]"
                       : "text-white/80 hover:text-[#C0FF01]"

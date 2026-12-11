@@ -205,7 +205,7 @@ const Navbar = () => {
     // ===== # Navbar | Estructura principal =====
     <header
       className={`
-        fixed top-0 left-0 z-50 w-full
+        fixed top-0 left-0 z-50 w-full tracking-[-0.07em]
         transition-all duration-300
         ${hidden ? "-translate-y-full" : "translate-y-0"}
       `}

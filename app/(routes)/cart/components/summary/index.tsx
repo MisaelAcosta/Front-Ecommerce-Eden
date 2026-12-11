@@ -1,14 +1,11 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import Step01Order from "./steps/step-01-order";
-import Step02Data from "./steps/step-02-data";
-import Step03Shipping from "./steps/step-03-shipping";
+import { CheckoutForm } from "./checkout-form";
 import { useCart } from "@/hooks/use-cart";
 import { useCartWizard } from "@/hooks/use-cart-wizard";
 import type { PrintQuoteSnapshot } from "@/types/print-quote";
 
-type Step = 1 | 2 | 3;
 
 type CartItem = {
   id: number | string;
@@ -33,13 +30,9 @@ type CartItem = {
 };
 
 const Summary = () => {
-  const [step, setStep] = useState<Step>(1);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const paymentInProgressRef = useRef(false);
-
-  const next = () => setStep((current) => (current === 3 ? 3 : ((current + 1) as Step)));
-  const back = () => setStep((current) => (current === 1 ? 1 : ((current - 1) as Step)));
 
   const { items } = useCart();
   const { step02, step03 } = useCartWizard();
@@ -72,13 +65,6 @@ const Summary = () => {
 
     const name = (step02?.name ?? "").trim();
     const email = payerEmail;
-    const rutBody = String(step02?.rutBody ?? "")
-      .replace(/\D/g, "")
-      .slice(0, 8);
-    const rutDv = String(step02?.rutDv ?? "")
-      .trim()
-      .toUpperCase()
-      .slice(0, 1);
     const phoneRest = String(step02?.phoneRest ?? "")
       .replace(/\D/g, "")
       .slice(0, 8);
@@ -87,8 +73,6 @@ const Summary = () => {
     if (!email || !email.includes("@")) {
       return setPayError("Falta un email válido para el pago.");
     }
-    if (!rutBody || rutBody.length < 7) return setPayError("RUT incompleto.");
-    if (!rutDv) return setPayError("Falta dígito verificador del RUT.");
     if (!phoneRest || phoneRest.length < 8) {
       return setPayError("Teléfono incompleto.");
     }
@@ -125,8 +109,6 @@ const Summary = () => {
           step02: {
             name,
             email,
-            rutBody,
-            rutDv,
             phoneRest,
           },
           step03: {
@@ -184,7 +166,6 @@ const Summary = () => {
             orderId,
             orderDocumentId,
             name,
-            rut: `${rutBody}-${rutDv}`,
             region: step03.region ?? null,
             comuna: step03.comuna ?? null,
           },
@@ -228,30 +209,7 @@ const Summary = () => {
     }
   };
 
-  if (step === 1) return <Step01Order onContinue={next} />;
-  if (step === 2) return <Step02Data onContinue={next} onBack={back} />;
-
-  if (step === 3) {
-    return (
-      <div className="space-y-3">
-        <Step03Shipping onBack={back} onPay={handlePay} isPaying={paying} />
-
-        {payError && (
-          <div className="border border-[#ADFE00]/35 bg-[#1B2C1C] p-3">
-            <p className="text-xs text-[#ADFE00]">{payError}</p>
-          </div>
-        )}
-
-        {paying && (
-          <div className="border border-[#ADFE00]/35 bg-[#1B2C1C] p-3">
-            <p className="text-xs text-[#ADFE00]">Redirigiendo a Flow...</p>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return null;
+  return <CheckoutForm onPay={handlePay} isPaying={paying} error={payError} />;
 };
 
 export default Summary;

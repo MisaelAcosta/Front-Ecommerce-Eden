@@ -21,8 +21,6 @@ type CreateOrderBody = {
   step02: {
     name: string;
     email: string;
-    rutBody: string;
-    rutDv: string;
     phoneRest: string;
   };
   step03: {
@@ -72,8 +70,6 @@ type OrderPayload = {
     shippingCost: number;
     total: number;
     customerName: string;
-    rutBody: string;
-    rutDv: string;
     phone: string;
     region: string | null;
     comuna: string | null;
@@ -187,8 +183,6 @@ export async function POST(req: Request) {
     if (!body || !Array.isArray(body.items) || body.items.length > 30 || !body.step02 || !body.step03) throw new HttpError(400, "Pedido invalido.");
     body.step02.name = text(body.step02.name, 120);
     body.step02.email = email(body.step02.email);
-    body.step02.rutBody = text(body.step02.rutBody, 9);
-    body.step02.rutDv = text(body.step02.rutDv, 1);
     body.step02.phoneRest = text(body.step02.phoneRest, 9);
     body.step03.region = text(body.step03.region, 100);
     body.step03.comuna = text(body.step03.comuna, 100);
@@ -264,14 +258,6 @@ export async function POST(req: Request) {
       .replace(/\D/g, "")
       .slice(0, 8)}`;
 
-    const rutBody = String(body.step02.rutBody || "")
-      .replace(/\D/g, "")
-      .slice(0, 8);
-
-    const rutDv = String(body.step02.rutDv || "")
-      .slice(0, 1)
-      .toUpperCase();
-
     const region = body.step03.region ?? null;
     const comuna = body.step03.comuna ?? null;
 
@@ -285,8 +271,6 @@ export async function POST(req: Request) {
         shippingCost: Math.round(body.shippingCost),
         total: Math.round(body.total),
         customerName: body.step02.name?.trim() ?? "",
-        rutBody,
-        rutDv,
         phone,
         region,
         comuna,

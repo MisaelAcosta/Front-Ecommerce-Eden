@@ -3,7 +3,6 @@
 import { useCart } from "@/hooks/use-cart";
 import CartItem from "./components/cart-item";
 import Summary from "./components/summary";
-import { maratypeFont, khInterferenceLightFont } from "./components/cart-fonts";
 import SmoothScroll from "@/components/animation_page/smooth-scroll";
 
 export default function Page() {
@@ -11,27 +10,17 @@ export default function Page() {
 
   return (
     <SmoothScroll>
-      <div className="mx-auto max-w-[1400px] px-4 pb-20 pt-28 lg:pt-34 sm:px-6 lg:px-8">
-      {/* ENCABEZADO: identifica el flujo y la cantidad de piezas antes del detalle. */}
-      <header className="mb-10 flex flex-col gap-5 
-       pb-2 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          
-          <h1 className={`${maratypeFont.className} text-6xl 
-          uppercase leading-none text-black sm:text-7xl`}>
-            CHECKOUT
-          </h1>
-        </div>
-
-        
-      </header>
-
+      <div className="mx-auto max-w-[1500px] px-4 pb-20 pt-28 tracking-[-0.07em] sm:px-6 lg:px-8 lg:pt-36">
       {/* CONTENIDO: productos a la izquierda y pasos de pago fijos a la derecha en escritorio. */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:items-start">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(380px,480px)] lg:items-start lg:gap-16">
         <section>
+          <header className="mb-10 pb-2 sm:mb-12">
+            <h1 className="text-4xl font-bold leading-none text-black sm:text-5xl lg:text-[64px]">
+              Carrito
+            </h1>
+          </header>
           <div className="mb-2 flex items-center justify-between border-b border-black/15 pb-3">
-            <h2 className={`${khInterferenceLightFont.className} text-sm 
-            uppercase tracking-[0.16em] text-black`}>
+            <h2 className="text-lg font-medium text-black">
               Tu pedido
             </h2>
             
@@ -40,7 +29,7 @@ export default function Page() {
           {items.length === 0 ? (
             <div className="border border-black/15 bg-[#f4f4f4] p-6">
               <p
-                className={`${khInterferenceLightFont.className} text-sm text-black/55`}
+                className="text-sm text-black/55"
               >
                 No hay productos en el carrito.
               </p>

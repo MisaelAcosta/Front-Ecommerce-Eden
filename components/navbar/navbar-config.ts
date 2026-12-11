@@ -10,26 +10,26 @@ export type NavbarItem = {
 export const PRIMARY_NAV_ITEMS: NavbarItem[] = [
   {
     href: "/",
-    label: "INICIO",
+    label: "Inicio",
     mobileNumber: "01",
     matches: (pathname) => pathname === "/",
   },
   {
     href: "/category/todos-los-productos",
-    label: "CATALOGO",
+    label: "Catálogo",
     mobileNumber: "02",
     matches: (pathname) =>
       pathname.startsWith("/category/") || pathname.startsWith("/product"),
   },
   {
     href: "/servicio",
-    label: "SERVICIOS",
+    label: "Servicios",
     mobileNumber: "03",
     matches: (pathname) => pathname.startsWith("/servicio"),
   },
   {
     href: "/cotiza",
-    label: "IMPRIME",
+    label: "Imprime",
     mobileNumber: "04",
     matches: (pathname) => pathname.startsWith("/cotiza"),
   },

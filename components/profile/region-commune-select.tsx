@@ -31,12 +31,14 @@ export type RegionComboboxProps = {
   value: string | null;
   onChange: (value: string | null) => void;
   onRegionChangeResetComuna?: () => void;
+  className?: string;
 };
 
 export function RegionCombobox({
   value,
   onChange,
   onRegionChangeResetComuna,
+  className,
 }: RegionComboboxProps) {
   const [open, setOpen] = useState(false);
 
@@ -48,9 +50,11 @@ export function RegionCombobox({
       <PopoverTrigger asChild>
         <button
           type="button"
+          aria-label="Región"
           className={cn(
             "flex h-9 w-full items-center justify-between rounded-md border border-white/35 bg-[#1B2C1C] px-3 text-left text-xs text-white",
-            !value && "text-white/40"
+            !value && "text-white/40",
+            className
           )}
         >
           <span className="truncate">{selectedLabel}</span>
@@ -95,12 +99,14 @@ export type CommuneComboboxProps = {
   region: string | null;
   value: string | null;
   onChange: (value: string | null) => void;
+  className?: string;
 };
 
 export function CommuneCombobox({
   region,
   value,
   onChange,
+  className,
 }: CommuneComboboxProps) {
   const [open, setOpen] = useState(false);
 
@@ -115,9 +121,11 @@ export function CommuneCombobox({
       <PopoverTrigger asChild>
         <button
           type="button"
+          aria-label="Comuna"
           className={cn(
             "flex h-9 w-full items-center justify-between rounded-md border border-white/35 bg-[#1B2C1C] px-3 text-left text-xs text-white",
-            !value && "text-white/40"
+            !value && "text-white/40",
+            className
           )}
           disabled={!region}
         >

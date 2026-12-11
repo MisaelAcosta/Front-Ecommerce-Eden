@@ -1,16 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import localFont from "next/font/local";
-import { SendHorizontal } from "lucide-react";
-
-const khInterferenceRegular = localFont({
-  src: "./fonts/KHInterferenceTRIAL-Regular.otf",
-});
-
-const khInterferenceLight = localFont({
-  src: "./fonts/KHInterferenceTRIAL-Light.otf",
-});
+import { ArrowRight, Check, LoaderCircle } from "lucide-react";
 
 type SubscriptionFormProps = {
   variant: "home" | "footer";
@@ -22,6 +13,7 @@ export function SubscriptionForm({ variant }: SubscriptionFormProps) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
 
   const isFooter = variant === "footer";
 
@@ -29,6 +21,7 @@ export function SubscriptionForm({ variant }: SubscriptionFormProps) {
     // Evita que el navegador recargue la pagina al enviar el formulario.
     event.preventDefault();
     setMessage("");
+    setStatus("idle");
     setIsSubmitting(true);
 
     try {
@@ -49,15 +42,17 @@ export function SubscriptionForm({ variant }: SubscriptionFormProps) {
       // En ambos casos mostramos una respuesta clara y limpiamos el campo.
       setMessage(
         result.duplicate
-          ? "ESTE CORREO YA ESTA SUSCRITO."
-          : "LISTO. TE AVISAREMOS DE LAS PROXIMAS OFERTAS."
+          ? "Este correo ya está suscrito."
+          : "Listo, ya estás suscrito."
       );
+      setStatus("success");
       setEmail("");
     } catch (error) {
+      setStatus("error");
       setMessage(
         error instanceof Error
-          ? error.message.toUpperCase()
-          : "NO PUDIMOS REGISTRAR TU CORREO."
+          ? error.message
+          : "No pudimos registrar tu correo."
       );
     } finally {
       setIsSubmitting(false);
@@ -68,7 +63,7 @@ export function SubscriptionForm({ variant }: SubscriptionFormProps) {
     // variant define solo la apariencia. "home" usa el rectangulo blanco de la
     // seccion nueva; "footer" conserva la linea inferior sobre fondo oscuro.
     <form
-      className={isFooter ? "mt-8 border-b border-white" : "w-full max-w-[390px]"}
+      className={isFooter ? "mt-8 border-b border-white tracking-[-0.07em]" : "w-full max-w-[390px] tracking-[-0.07em]"}
       onSubmit={handleSubmit}
     >
       <label className="sr-only" htmlFor={`subscription-email-${variant}`}>
@@ -78,14 +73,16 @@ export function SubscriptionForm({ variant }: SubscriptionFormProps) {
         Contenedor del input y boton. En Inicio h-10 cambia la altura del rectangulo
         blanco; en Footer no tiene caja, usa gap y el borde del formulario padre.
       */}
-      <div className={`flex items-center ${isFooter ? "gap-3" : "h-10 bg-white text-black"}`}>
+      <div className={`relative flex items-center ${isFooter ? "gap-3" : "h-14 overflow-hidden rounded-full bg-white p-1 text-black focus-within:ring-2 focus-within:ring-[#ADFE00] focus-within:ring-offset-2 focus-within:ring-offset-[#1B2C1C]"}`}>
         <input
           id={`subscription-email-${variant}`}
           name="email"
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="EMAIL"
+          placeholder="Tu correo electrónico"
+          autoComplete="email"
+          disabled={isSubmitting || (status === "success" && !isFooter)}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -93,44 +90,49 @@ export function SubscriptionForm({ variant }: SubscriptionFormProps) {
           // En Inicio h-full/padding define el tamano del area escribible. En Footer
           // pb-3 alinea el texto con su borde inferior. El input ocupa todo el espacio
           // restante gracias a flex-1.
-          className={`${khInterferenceLight.className} min-w-0 flex-1 bg-transparent text-xs uppercase outline-none ${
+          className={`min-w-0 flex-1 bg-transparent text-base outline-none ${
             isFooter
               ? "pb-3 text-white placeholder:text-white/55"
-              : "h-full px-3 text-black placeholder:text-black/40"
+              : "h-full px-4 text-black placeholder:text-black/50"
           }`}
         />
         <button
         type="submit"
-        disabled={isSubmitting}
-        className={`${khInterferenceRegular.className}
+        disabled={isSubmitting || (status === "success" && !isFooter)}
+        className={`
           flex shrink-0 cursor-pointer items-center justify-center
-          text-xs uppercase transition-opacity
+          text-sm font-medium transition-opacity
           hover:opacity-80
           disabled:cursor-not-allowed disabled:opacity-45
           ${
             isFooter
               ? "pb-3 text-white"
-              : "h-full w-11 border-l border-black/20 bg-[#ADFE00] text-black"
+              : "h-12 gap-2 rounded-full bg-[#ADFE00] px-5 text-black"
           }`}
         aria-label="Suscribirme"
       >
         {isSubmitting ? (
-          "..."
+          <LoaderCircle className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
         ) : isFooter ? (
-          "OK"
+          "Enviar"
         ) : (
-          <SendHorizontal className="h-4 w-4" strokeWidth={1.5} />
+          <><span>Suscribirme</span><ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" /></>
         )}
       </button>
+      {!isFooter && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-1 flex items-center justify-center gap-2 rounded-full bg-[#ADFE00] px-4 text-sm font-medium text-black transition-[clip-path,opacity] duration-500 ease-out motion-reduce:transition-none ${status === "success" ? "[clip-path:inset(0_0_0_0_round_9999px)] opacity-100" : "[clip-path:inset(0_0_0_100%_round_9999px)] opacity-0"}`}
+        >
+          <Check className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>{message}</span>
+        </div>
+      )}
       </div>
       {/* Mensaje accesible para exito, duplicado o error de la solicitud. */}
       <p
         aria-live="polite"
-        className={`${khInterferenceLight.className} min-h-5 pt-2 text-[10px] uppercase ${
-          message.includes("NO PUDIMOS") || message.includes("VALIDO")
-            ? "text-red-300"
-            : "text-[#adff00]"
-        }`}
+        className={`min-h-5 pt-2 text-sm ${status === "success" && !isFooter ? "sr-only" : status === "error" ? "text-red-200" : "text-[#adff00]"}`}
       >
         {message}
       </p>

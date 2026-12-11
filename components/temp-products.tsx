@@ -2,7 +2,8 @@
 
 import "@/bones/registry";
 import { useGetTempProducts } from "@/api/useGetTempProducts";
-import localFont from "next/font/local";
+import { useRef } from "react";
+import { QuickAddToCart, type FeaturedProductCardData } from "@/components/featured-products";
 import SkeletonSchema from "./skeletonSchema";
 import type { ResponseType } from "@/types/response";
 import { formatPrice } from "@/lib/formatPrice";
@@ -14,33 +15,6 @@ import { motion } from "motion/react";
 import { fadeUp } from "@/lib/fade-up";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { Skeleton as BoneyardSkeleton } from "boneyard-js/react";
-
-// Local fonts used only by the temp products section.
-const maratypeFont = localFont({
-  src: "./fonts/Maratype.otf",
-  display: "swap",
-});
-
-const khInterferenceLightFont = localFont({
-  src: "./fonts/KHInterferenceTRIAL-Light.otf",
-  weight: "300",
-  style: "normal",
-  display: "swap",
-});
-
-const khInterferenceRegularFont = localFont({
-  src: "./fonts/KHInterferenceTRIAL-Regular.otf",
-  weight: "400",
-  style: "normal",
-  display: "swap",
-});
-
-const khInterferenceBoldFont = localFont({
-  src: "./fonts/KHInterferenceTRIAL-Bold.otf",
-  weight: "700",
-  style: "normal",
-  display: "swap",
-});
 
 type ProductImage = {
   url?: string | null;
@@ -86,16 +60,8 @@ type ProductWithAttributes = ProductType & {
   attributes?: ProductAttrs;
 } & ProductAttrs;
 
-type TempProductCardData = {
-  id: number;
-  displayName: string;
-  secondaryName: string;
-  productSlug: string;
-  basePrice: number;
-  finalPrice: number;
-  hasDiscount: boolean;
-  image1: string | null;
-  image2: string | null;
+type TempProductCardData = FeaturedProductCardData & {
+  appliedPromo: PromotionType | null;
 };
 
 const promotionCaptureProducts: TempProductCardData[] = [1, 2].map((id) => ({
@@ -108,6 +74,8 @@ const promotionCaptureProducts: TempProductCardData[] = [1, 2].map((id) => ({
   hasDiscount: true,
   image1: "/frog.png",
   image2: null,
+  promotions: [],
+  appliedPromo: null,
 }));
 
 // Promotion helpers used to decide the final visible price.
@@ -236,6 +204,8 @@ function buildTempProductCardData(product: ProductType): TempProductCardData {
     hasDiscount: appliedPromo !== null && finalPrice < basePrice,
     image1,
     image2,
+    promotions: promos,
+    appliedPromo,
   };
 }
 
@@ -247,24 +217,25 @@ function TempProductCard({
   product: TempProductCardData;
   onOpenProduct: (slug: string) => void;
 }) {
+  const cardRef = useRef<HTMLDivElement>(null);
   const {
     id,
     displayName,
-    secondaryName,
     productSlug,
     basePrice,
     finalPrice,
     hasDiscount,
     image1,
   } = product;
+  const discount = basePrice > 0 ? Math.round(((basePrice - finalPrice) / basePrice) * 100) : 0;
 
   return (
     <article key={id} className="group w-full">
+      <div ref={cardRef} className="relative aspect-[669/595] overflow-hidden rounded-[5px] lg:rounded-[10px] bg-neutral-100">
       <button
         type="button"
         className="
-          relative block w-full overflow-hidden bg-neutral-100
-          lg:aspect-[1.08/1]  aspect-[1.08/1.20] cursor-pointer text-left
+          absolute inset-0 block w-full cursor-pointer overflow-hidden text-left
         "
         onClick={() => onOpenProduct(productSlug)}
         aria-label={`Ver ${displayName}`}
@@ -272,11 +243,11 @@ function TempProductCard({
         {hasDiscount && (
           <span
             className="
-              absolute left-4 top-4 z-10 bg-black px-3 py-1
-              text-[11px] font-black tracking-wide text-[#ADFF00]
+              absolute left-4 top-4 z-10 rounded-[5px] bg-[#1b2c1c] px-4 py-2
+              text-xl font-semibold tracking-[-0.07em] text-[#adfe00] sm:left-6 sm:top-6 sm:text-3xl lg:left-[50px] lg:top-[34px] lg:px-6 lg:text-4xl
             "
           >
-            OFERTA
+            -{discount}%
           </span>
         )}
 
@@ -287,7 +258,7 @@ function TempProductCard({
             fill
             sizes="(min-width: 768px) 50vw, 100vw"
             unoptimized
-            className="object-cover transition-transform 
+            className="object-cover transition-transform
             duration-300 ease-out group-hover:scale-[1.02]"
           />
         ) : (
@@ -296,33 +267,35 @@ function TempProductCard({
           </span>
         )}
       </button>
+      <QuickAddToCart
+        product={product}
+        cardRef={cardRef}
+        className="absolute bottom-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed sm:bottom-6 sm:right-6"
+      />
+      </div>
 
-      <div className="flex items-start justify-between gap-3 pt-2 text-left">
+      <div className="flex items-start justify-between gap-3 pt-3 text-left tracking-[-0.07em]">
         <h3
-          className={`${khInterferenceRegularFont.className}
-            min-w-0 flex-1 text-[18px] leading-none pt-1
-             text-black sm:text-[18px] uppercase
-          `}
+          className="min-w-0 flex-1 pt-1 text-base leading-tight text-black sm:text-xl lg:text-2xl"
         >
           {displayName}
         </h3>
         {hasDiscount ? (
           <div className="shrink-0 pt-1 leading-none text-right">
             <p
-              className={`${khInterferenceLightFont.className} 
-              text-[15px] text-black/40 line-through`}
+              className="text-sm font-medium text-[#818181] line-through sm:text-xl"
             >
               {formatPrice(basePrice)}
             </p>
             <p
-              className={`${khInterferenceLightFont.className} text-[18px] text-black tabular-nums`}
+              className="mt-1 text-lg font-semibold text-black tabular-nums sm:text-2xl"
             >
               {formatPrice(finalPrice)}
             </p>
           </div>
         ) : (
           <p
-            className={`${khInterferenceLightFont.className} shrink-0 pt-1 text-[18px] leading-none text-black tabular-nums`}
+            className="shrink-0 pt-1 text-lg font-semibold leading-none text-black tabular-nums sm:text-2xl"
           >
             {formatPrice(basePrice)}
           </p>
@@ -338,6 +311,13 @@ const TempProducts = () => {
   const tempProducts = Array.isArray(result)
     ? result.map(buildTempProductCardData).slice(0, 2)
     : [];
+  const expiryDates = tempProducts
+    .map((product) => product.appliedPromo?.endAt)
+    .filter((date): date is string => Boolean(date) && !Number.isNaN(new Date(date as string).getTime()))
+    .sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+  const formattedExpiryDates = [...new Set(expiryDates.map((date) =>
+    new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Santiago" }).format(new Date(date))
+  ))];
 
   // Keep navigation logic in one place instead of repeating it in the JSX.
   const handleOpenProduct = (slug: string) => {
@@ -348,20 +328,19 @@ const TempProducts = () => {
   // RITMO VERTICAL DE INICIO: coincide con los demas bloques de productos.
   return (
     <section className="mx-auto max-w-[1350px] px-5 py-10 sm:px-6 sm:py-14 lg:px-8 2xl:px-0">
-      <div>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-3 sm:mb-9">
         <motion.h3
           variants={fadeUp}
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.25 }}
           custom={0}
-          className={`${khInterferenceRegularFont.className} 
-          text-2xl 
-          text-left mb-7
-          sm:text-4xl sm:mb-9`}
+          className="text-left text-2xl font-semibold tracking-[-0.07em] text-[#030616] sm:text-5xl sm:leading-[40px]"
         >
-          PROMOCIONES
+          Promociones
         </motion.h3>
+        {formattedExpiryDates.length === 1 && <p className="text-sm tracking-[-0.07em] text-[#818181] sm:text-xl">Expira el {formattedExpiryDates[0]}</p>}
+        {formattedExpiryDates.length > 1 && <p className="text-sm tracking-[-0.07em] text-black sm:text-xl">Las ofertas expiran en fechas distintas</p>}
       </div>
 
       <motion.div

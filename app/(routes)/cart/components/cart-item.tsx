@@ -5,12 +5,7 @@ import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
 import type { CartLine } from "@/types/cart";
 import { formatPrice } from "@/lib/formatPrice";
-import { cn } from "@/lib/utils";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
-import {
-  khInterferenceLightFont,
-  khInterferenceRegularFont,
-} from "./cart-fonts";
 
 interface CartItemProps {
   item: CartLine;
@@ -37,28 +32,29 @@ const CartItem = ({ item }: CartItemProps) => {
   const destination = isPrintQuote ? "/cotiza" : `/product/${item.productSlug}`;
 
   return (
-    <li className="flex items-start gap-4 border-b 
-    border-black/15 py-5 sm:gap-6 sm:py-7">
+    <li className="flex items-start gap-3 py-5 sm:gap-6 sm:py-7">
       {/* La cotización 3D navega de vuelta a /cotiza; los productos normales conservan su detalle. */}
-      <div
+      <button
+        type="button"
         onClick={() => navigateWithTransition(destination)}
-        className="shrink-0 cursor-pointer bg-[#f1f1f1]"
+        aria-label={`Ver ${item.variantName}`}
+        className="shrink-0 cursor-pointer overflow-hidden rounded-[5px] bg-[#f1f1f1] focus-visible:outline-2 focus-visible:outline-black"
       >
         <Image
           src={item.imageUrl}
           alt={item.variantName}
           width={112}
           height={112}
-          className="h-24 w-24 object-contain sm:h-28 sm:w-28"
+          unoptimized
+          className="h-20 w-20 object-contain sm:h-[150px] sm:w-[150px]"
         />
-      </div>
+      </button>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row 
       sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2
-            className={`${khInterferenceRegularFont.className} truncate 
-            text-sm uppercase leading-none text-black sm:text-lg`}
+            className="break-words text-base leading-snug text-black sm:text-2xl"
           >
             {item.variantName}
           </h2>
@@ -66,14 +62,12 @@ const CartItem = ({ item }: CartItemProps) => {
           {isPrintQuote ? (
             <div className="mt-2 space-y-1">
               <p
-                className={`${khInterferenceLightFont.className} 
-                text-xs uppercase text-black/50`}
+                  className="text-sm text-black/60"
               >
                 {getPrintQuoteDimensionsLabel(item)}
               </p>
               <p
-                className={`${khInterferenceLightFont.className} 
-                text-xs uppercase text-black/50`}
+                  className="text-sm text-black/60"
               >
                 {item.printQuote.selectedColor} · {item.printQuote.postProcessLabel}
               </p>
@@ -82,8 +76,8 @@ const CartItem = ({ item }: CartItemProps) => {
             <div className="mt-2 flex items-center pt-2 lg:pt-4 gap-2">
               <button
                 onClick={() => decQty(item.id)}
-                className="flex h-8 w-8 items-center 
-                justify-center lg:border border-black/20 transition-colors hover:border-[#ADFE00] hover:bg-[#ADFE00]"
+                disabled={item.qty <= 1}
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#eee] transition-colors hover:bg-[#ddd] disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Disminuir cantidad"
                 type="button"
               >
@@ -91,16 +85,14 @@ const CartItem = ({ item }: CartItemProps) => {
               </button>
 
               <span
-                className={`${khInterferenceLightFont.className} w-6 
-                text-center text-sm`}
+                className="w-6 text-center text-sm tabular-nums"
               >
                 {item.qty}
               </span>
 
               <button
                 onClick={() => incQty(item.id)}
-                className="flex h-8 w-8 items-center justify-center 
-                lg:border border-black/20 transition-colors hover:border-[#ADFE00] hover:bg-[#ADFE00]"
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#eee] transition-colors hover:bg-[#ddd]"
                 aria-label="Aumentar cantidad"
                 type="button"
               >
@@ -113,17 +105,14 @@ const CartItem = ({ item }: CartItemProps) => {
         <div className="flex items-center justify-between gap-4 
         sm:justify-end">
           <p
-            className={`${khInterferenceLightFont.className} whitespace-nowrap 
-            text-sm font-semibold text-black`}
+            className="whitespace-nowrap text-base font-semibold text-black sm:text-xl"
           >
             {formatPrice(item.unitPrice * item.qty)}
           </p>
 
           <button
             onClick={() => removeItem(item.id)}
-            className={cn(
-              "flex h-8 w-8 items-center justify-center lg:border border-black/20 text-black/60 transition-colors hover:border-[#ADFE00] hover:bg-[#ADFE00] hover:text-black"
-            )}
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-black/60 transition-colors hover:bg-[#eee] hover:text-black"
             aria-label="Eliminar producto"
             type="button"
           >
