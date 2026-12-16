@@ -27,7 +27,7 @@ export function LoginDialog({ children }: LoginDialogProps) {
         className="h-dvh w-screen max-w-none overflow-y-auto border-0 bg-transparent p-0 shadow-none"
       >
         <div className="relative flex min-h-dvh w-full items-center justify-center px-5 py-6 sm:px-8 sm:py-10 md:px-10">
-          <div className="relative w-full max-w-[560px]">
+          <div className={`relative w-full ${mode === "register" ? "max-w-[720px]" : "max-w-[560px]"}`}>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={mode}

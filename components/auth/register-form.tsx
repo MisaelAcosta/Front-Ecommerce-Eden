@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole, Mail, Phone } from "lucide-react";
 import { registerUserAction } from "@/components/data/actions/auth-actions";
 import { type RegisterState } from "@/components/data/actions/auth-state";
 import { Turnstile } from "./turnstile";
@@ -30,20 +30,11 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
 
   const safeState: RegisterState = state ?? { message: "", ok: false };
 
-  useEffect(() => {
-    if (safeState.ok) {
-      const t = setTimeout(() => {
-        onSwitchToLogin();
-      }, 1500);
-      return () => clearTimeout(t);
-    }
-  }, [safeState.ok, onSwitchToLogin]);
-
   return (
-    <AuthCard title="Crea tu cuenta">
+    <AuthCard title="Crea tu cuenta" className="max-w-[700px] sm:px-12 sm:pb-8 sm:pt-14">
       <p className="mt-1 text-base text-[#6b6b6b]">Compra más rápido, revisa tus pedidos y guarda tus datos de envío.</p>
-      <form action={formAction} className="mt-9">
-        <div className="space-y-6">
+      <form action={formAction} className="mt-6">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
           <label htmlFor="email" className="mb-2 block text-sm font-medium">Correo electrónico</label>
           <div className="relative">
@@ -61,6 +52,13 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             spellCheck={false}
           />
           </div>
+          </div>
+          <div>
+            <label htmlFor="register-phone" className="mb-2 block text-sm font-medium">Teléfono <span className="font-normal text-[#666]">(opcional)</span></label>
+            <div className="relative">
+              <Phone aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-[#777]" />
+              <Input id="register-phone" name="telefono" type="tel" autoComplete="tel" placeholder="+56 9 1234 5678" className={authInputClassName} />
+            </div>
           </div>
 
           <PasswordInput
@@ -81,6 +79,16 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             onToggle={() => setShowConfirm((value) => !value)}
           />
         </div>
+        <div className="mt-5 space-y-3 text-sm leading-snug text-[#454545]">
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="acceptTerms" required className="mt-0.5 size-4 shrink-0 accent-black" />
+            <span>He leído y acepto los <a href="/explora#terminos-condiciones" target="_blank" rel="noopener noreferrer" className="text-black underline underline-offset-4">términos y condiciones</a> y la <a href="/explora#politicas-privacidad" target="_blank" rel="noopener noreferrer" className="text-black underline underline-offset-4">política de privacidad</a>.</span>
+          </label>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="marketingOptIn" className="mt-0.5 size-4 shrink-0 accent-black" />
+            <span>Quiero recibir noticias y ofertas por correo. <span className="text-[#666]">(opcional)</span></span>
+          </label>
+        </div>
         <Turnstile pending={isPending} onReadyChange={setCaptchaReady} />
 
         {safeState.message && (
@@ -97,13 +105,13 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
         <Button
           type="submit"
           className={`mt-4 w-full ${authPrimaryButtonClassName}`}
-          disabled={isPending || !captchaReady}
+          disabled={isPending || !captchaReady || safeState.ok}
         >
           {isPending ? "Registrando..." : "Crear cuenta"}
         </Button>
       </form>
 
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-x-1 text-sm text-[#666]">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-1 text-sm text-[#666]">
       <span>¿Ya tienes una cuenta?</span>
       <button
         type="button"

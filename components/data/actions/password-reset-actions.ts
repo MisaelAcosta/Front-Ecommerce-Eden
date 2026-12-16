@@ -28,9 +28,8 @@ export async function resetPasswordAction(
     return { ok: false, message: "Completa ambos campos." };
   }
 
-  if (password.length < 12 || new TextEncoder().encode(password).length > 72) {
-    return { ok: false, message: "La contraseña debe tener al menos 12 caracteres (máximo 72 bytes)." };
-  }
+  if (password.length < 6) return { ok: false, message: "Usa una contraseña de al menos 6 caracteres." };
+  if (new TextEncoder().encode(password).length > 72) return { ok: false, message: "La contraseña es demasiado larga. Usa una más corta." };
 
   if (password !== passwordConfirmation) {
     return { ok: false, message: "Las contraseñas no coinciden." };

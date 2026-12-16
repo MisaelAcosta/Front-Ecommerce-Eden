@@ -108,6 +108,40 @@ test("backend blocks direct private APIs, mail, query oracles, noncanonical path
  reached=false;const trusted=ctx("/api/orders");trusted.get=k=>k==="x-eden-internal"?process.env.EDEN_INTERNAL_SECRET:"";
  await middleware(trusted,async()=>{reached=true;});assert.equal(reached,true);
 });
+test("registration requires consent, preserves phone and subscribes only after confirmation",async()=>{
+ const middleware=load(backendFile).default();
+ const originalFetch=global.fetch, originalStrapi=global.strapi, originalSecret=process.env.TURNSTILE_SECRET_KEY, originalFrontend=process.env.FRONTEND_URL;
+ process.env.TURNSTILE_SECRET_KEY="test-secret";process.env.FRONTEND_URL="https://eden.test";
+ let confirmed=false, created=0, optedIn=true;
+ const subscriptions={findOne:async()=>null,create:async()=>{created++;}};
+ global.strapi={
+  store:()=>({get:async()=>({email_confirmation:true})}),
+  db:{query:(name)=>name==="api::suscripcion.suscripcion"?subscriptions:{findOne:async()=>({id:7,email:"person@domain.cl",marketingOptIn:optedIn,confirmed})}},
+  log:{error:()=>assert.fail("unexpected subscription error")}
+ };
+ global.fetch=async()=>({ok:true,json:async()=>({success:true,action:"register",hostname:"eden.test"})});
+ const ctx=(path,body={},query={})=>({path,method:path.endsWith("email-confirmation")?"GET":"POST",request:{body},query,status:200,get:()=>"",set:()=>{},throw:(status,message)=>{throw Object.assign(new Error(message),{status});}});
+ try {
+  const base={username:"person@domain.cl",email:"person@domain.cl",password:"secret",turnstileToken:"token",telefono:"+56912345678",marketingOptIn:true};
+  await assert.rejects(()=>middleware(ctx("/api/auth/local/register",base),async()=>assert.fail()),e=>e.status===400);
+  await assert.rejects(()=>middleware(ctx("/api/auth/local/register",{...base,acceptTerms:true,telefono:"abc"}),async()=>assert.fail()),e=>e.status===400);
+  const registration=ctx("/api/auth/local/register",{...base,acceptTerms:true});
+  await middleware(registration,async()=>{});
+  assert.equal(registration.request.body.telefono,"+56912345678");
+  assert.equal(registration.request.body.marketingOptIn,true);
+  assert.ok(registration.request.body.termsAcceptedAt);
+  assert.equal(created,0);
+  await middleware(ctx("/api/auth/email-confirmation",{}, {confirmation:"token"}),async()=>{confirmed=true;});
+  assert.equal(created,1);
+  optedIn=false;created=0;confirmed=false;
+  await middleware(ctx("/api/auth/email-confirmation",{}, {confirmation:"token"}),async()=>{confirmed=true;});
+  assert.equal(created,0);
+ } finally {
+  global.fetch=originalFetch;global.strapi=originalStrapi;
+  if(originalSecret===undefined)delete process.env.TURNSTILE_SECRET_KEY;else process.env.TURNSTILE_SECRET_KEY=originalSecret;
+  if(originalFrontend===undefined)delete process.env.FRONTEND_URL;else process.env.FRONTEND_URL=originalFrontend;
+ }
+});
 test("self-profile controller uses session ID and rejects role/password injection",async()=>{
  let update;
  global.strapi={db:{query:()=>({update:async data=>{update=data;}})}};

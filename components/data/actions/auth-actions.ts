@@ -44,6 +44,11 @@ export async function registerUserAction(
   const password = formData.get("password")?.toString();
   const confirmPassword = formData.get("confirm_password")?.toString();
   const turnstileToken = formData.get("cf-turnstile-response")?.toString();
+  const rawPhone = (formData.get("telefono")?.toString() ?? "").trim();
+  const phone = rawPhone.replace(/[\s()-]/g, "");
+  const telefono = /^9\d{8}$/.test(phone) ? `+56${phone}` : phone;
+  const acceptTerms = formData.get("acceptTerms") === "on";
+  const marketingOptIn = formData.get("marketingOptIn") === "on";
 
   if (!email || !password || !confirmPassword) {
 
@@ -60,13 +65,17 @@ export async function registerUserAction(
       message: "Las contraseñas no coinciden.",
     };
   }
+  if (!acceptTerms) return { ok: false, message: "Debes aceptar los términos y condiciones." };
+  if (telefono && !/^\+569\d{8}$/.test(telefono)) return { ok: false, message: "Ingresa un teléfono chileno válido, por ejemplo +56 9 1234 5678." };
   const domain = email.toLowerCase().split("@").pop() ?? "";
   if (["example.com", "example.org", "example.net"].some((reserved) => domain === reserved || domain.endsWith(`.${reserved}`))) {
     return { ok: false, message: "Usa una dirección de correo válida para registrarte." };
   }
   if (!turnstileToken || turnstileToken.length > 2048) return { ok: false, message: "Completa la verificación de seguridad e inténtalo de nuevo." };
 
-  if (password.length < 12 || new TextEncoder().encode(password).length > 72 || email.length > 254) return {ok:false,message:"Usa una contraseña de al menos 12 caracteres (máximo 72 bytes)."};
+  if (password.length < 6) return { ok: false, message: "Usa una contraseña de al menos 6 caracteres." };
+  if (new TextEncoder().encode(password).length > 72) return { ok: false, message: "La contraseña es demasiado larga. Usa una más corta." };
+  if (email.length > 254) return { ok: false, message: "Revisa la dirección de correo." };
   const username = email;
 
   try {
@@ -76,7 +85,7 @@ export async function registerUserAction(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ username, email, password, turnstileToken }),
+      body: JSON.stringify({ username, email, password, turnstileToken, telefono, acceptTerms, marketingOptIn }),
     });
 
     const raw = await res.text();
@@ -103,7 +112,7 @@ export async function registerUserAction(
     return {
       ok: true,
       message:
-        "Cuenta creada correctamente. Te enviamos un correo para confirmar tu cuenta. Revisa tu bandeja de entrada.",
+        "Revisa tu correo y confirma tu cuenta antes de iniciar sesión. Si elegiste recibir ofertas, tu suscripción se activará al confirmar.",
     };
   } catch {
 
