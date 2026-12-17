@@ -1,10 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { Eye, EyeOff, LockKeyhole, Mail, X } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { DialogClose, DialogTitle } from "@/components/ui/dialog";
 import { loginUserAction } from "@/components/data/actions/auth-actions";
 import {
   initialLoginState,
@@ -32,20 +31,17 @@ export function LoginForm({
     if (safeState.ok) {
       const t = setTimeout(() => {
         window.localStorage.setItem("eden-auth-event", "login");
-        window.location.reload();
+        const requested = new URLSearchParams(window.location.search).get("returnTo");
+        const destination = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : "/";
+        window.location.assign(destination);
       }, 800);
       return () => clearTimeout(t);
     }
   }, [safeState.ok]);
 
   return (
-    <section className="relative mx-auto w-full max-w-[527px] bg-white px-6 pb-10 pt-16 text-black shadow-2xl tracking-[-0.07em] sm:px-16 sm:pb-14 sm:pt-20">
-      <DialogClose asChild>
-        <button type="button" aria-label="Cerrar" className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-[#f2f2f2] text-black transition-colors hover:bg-[#e5e5e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
-          <X size={18} aria-hidden="true" />
-        </button>
-      </DialogClose>
-      <DialogTitle className="text-[32px] font-semibold leading-tight">Bienvenido</DialogTitle>
+    <section className="mx-auto w-full text-black tracking-[-0.07em]">
+      <h1 className="text-[40px] font-semibold leading-tight">Bienvenido</h1>
       <p className="mt-1 text-base text-[#6b6b6b]">Por favor ingresa tus datos.</p>
       <form action={formAction} className="mt-9">
         <div className="space-y-6">
@@ -118,7 +114,7 @@ export function LoginForm({
         </Button>
       </form>
 
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-x-1 text-sm text-[#666]">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-1 text-sm text-[#666] lg:absolute lg:bottom-1 lg:left-0 lg:right-0 lg:mt-0">
         <span>¿No tienes una cuenta?</span>
         <button
           type="button"

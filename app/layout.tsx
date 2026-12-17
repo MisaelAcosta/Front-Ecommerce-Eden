@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import Footer from "@/components/footer";
 import { NavigationTransitionProvider } from "@/components/navigation-transition-provider";
 import { ThemeProvider } from "@/components/theme.provider";
 import { Toaster } from "@/components/ui/sonner";
-import Navbar from "@/components/navbar/navbar";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -49,10 +48,10 @@ export default function RootLayout({
       <body className={`${inter.className} flex min-h-screen flex-col`}>
         <ThemeProvider>
           <NavigationTransitionProvider>
-            <Navbar />
+            <SiteHeader />
             <main className="flex-1">{children}</main>
             <Toaster />
-            <Footer />
+            <SiteFooter />
           </NavigationTransitionProvider>
         </ThemeProvider>
       </body>

@@ -1,8 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { DialogClose, DialogTitle } from "@/components/ui/dialog";
-import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type AuthCardProps = {
@@ -19,21 +17,14 @@ export function AuthCard({
   return (
     <section
       className={cn(
-        "relative mx-auto w-full max-w-[527px] bg-white px-6 pb-10 pt-16 text-black shadow-2xl tracking-[-0.07em] sm:px-16 sm:pb-14 sm:pt-20",
+        "relative mx-auto w-full text-black tracking-[-0.07em]",
         className
       )}
     >
-      <DialogClose asChild>
-        <button type="button" className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-[#f2f2f2] text-black transition-colors hover:bg-[#e5e5e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
-          <X className="size-4" />
-          <span className="sr-only">Cerrar</span>
-        </button>
-      </DialogClose>
-
       {title ? (
-        <DialogTitle className="text-[32px] font-semibold leading-tight">
+        <h1 className="text-[32px] font-semibold leading-tight sm:text-[40px]">
           {title}
-        </DialogTitle>
+        </h1>
       ) : null}
 
       {children}

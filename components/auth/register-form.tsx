@@ -31,7 +31,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   const safeState: RegisterState = state ?? { message: "", ok: false };
 
   return (
-    <AuthCard title="Crea tu cuenta" className="max-w-[700px] sm:px-12 sm:pb-8 sm:pt-14">
+    <AuthCard title="Crea tu cuenta">
       <p className="mt-1 text-base text-[#6b6b6b]">Compra más rápido, revisa tus pedidos y guarda tus datos de envío.</p>
       <form action={formAction} className="mt-6">
         <div className="grid gap-4 sm:grid-cols-2">
