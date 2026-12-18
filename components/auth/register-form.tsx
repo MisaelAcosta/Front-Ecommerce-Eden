@@ -1,15 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, LockKeyhole, Mail, Phone } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { FloatingInput } from "./floating-input";
 import { registerUserAction } from "@/components/data/actions/auth-actions";
 import { type RegisterState } from "@/components/data/actions/auth-state";
 import { Turnstile } from "./turnstile";
 import {
   AuthCard,
-  authInputClassName,
   authLinkClassName,
   authPrimaryButtonClassName,
 } from "./auth-card";
@@ -35,36 +34,22 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       <p className="mt-1 text-base text-[#6b6b6b]">Compra más rápido, revisa tus pedidos y guarda tus datos de envío.</p>
       <form action={formAction} className="mt-6">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-          <label htmlFor="email" className="mb-2 block text-sm font-medium">Correo electrónico</label>
-          <div className="relative">
-          <Mail aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-[#777]" />
-          <Input
+          <FloatingInput
             id="email"
             name="email"
             type="email"
-            placeholder="Tu correo electrónico"
-            className={authInputClassName}
+            label="Correo electrónico"
             autoComplete="email"
             required
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
           />
-          </div>
-          </div>
-          <div>
-            <label htmlFor="register-phone" className="mb-2 block text-sm font-medium">Teléfono <span className="font-normal text-[#666]">(opcional)</span></label>
-            <div className="relative">
-              <Phone aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-[#777]" />
-              <Input id="register-phone" name="telefono" type="tel" autoComplete="tel" placeholder="+56 9 1234 5678" className={authInputClassName} />
-            </div>
-          </div>
+          <FloatingInput id="register-phone" name="telefono" type="tel" autoComplete="tel" label="Teléfono (opcional)" />
 
           <PasswordInput
             id="password"
             name="password"
-            placeholder="Tu contraseña"
             label="Contraseña"
             visible={showPassword}
             onToggle={() => setShowPassword((value) => !value)}
@@ -73,7 +58,6 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           <PasswordInput
             id="confirm_password"
             name="confirm_password"
-            placeholder="Repite tu contraseña"
             label="Confirmar contraseña"
             visible={showConfirm}
             onToggle={() => setShowConfirm((value) => !value)}
@@ -128,7 +112,6 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
 type PasswordInputProps = {
   id: string;
   name: string;
-  placeholder: string;
   label: string;
   visible: boolean;
   onToggle: () => void;
@@ -137,28 +120,22 @@ type PasswordInputProps = {
 function PasswordInput({
   id,
   name,
-  placeholder,
   label,
   visible,
   onToggle,
 }: PasswordInputProps) {
   return (
-    <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium">{label}</label>
-      <div className="relative">
-      <LockKeyhole aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-[#777]" />
-      <Input
+      <FloatingInput
         id={id}
         name={name}
         type={visible ? "text" : "password"}
-        placeholder={placeholder}
-        className={`${authInputClassName} pr-12`}
+        label={label}
         autoComplete="new-password"
         required
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-      />
+        endAdornment={
       <button
         type="button"
         className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded text-[#666] transition hover:text-black focus-visible:outline-2 focus-visible:outline-black"
@@ -169,7 +146,7 @@ function PasswordInput({
           {visible ? "Ocultar contraseña" : "Mostrar contraseña"}
         </span>
       </button>
-      </div>
-    </div>
+        }
+      />
   );
 }

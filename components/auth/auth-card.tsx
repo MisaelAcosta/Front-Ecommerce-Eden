@@ -32,9 +32,6 @@ export function AuthCard({
   );
 }
 
-export const authInputClassName =
-  "h-[50px] rounded-[5px] border border-[#bababa] bg-white pl-12 text-base text-black shadow-none placeholder:text-[#818181] focus-visible:border-black focus-visible:ring-1 focus-visible:ring-black";
-
 export const authPrimaryButtonClassName =
   "h-[50px] cursor-pointer rounded-[5px] bg-black text-base font-medium text-white hover:bg-black/85 disabled:opacity-50";
 

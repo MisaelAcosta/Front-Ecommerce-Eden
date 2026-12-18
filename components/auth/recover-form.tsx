@@ -1,16 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Mail } from "lucide-react";
+import { FloatingInput } from "./floating-input";
 import {
   forgotPasswordAction,
   type ForgotState,
 } from "@/components/data/actions/password-actions";
 import {
   AuthCard,
-  authInputClassName,
   authLinkClassName,
   authPrimaryButtonClassName,
 } from "./auth-card";
@@ -40,22 +38,17 @@ export function RecoverForm({ onSwitchToLogin }: RecoverFormProps) {
         </p>
 
         <form action={formAction} className="mt-9">
-          <label htmlFor="recover-email" className="mb-2 block text-sm font-medium">Correo electrónico</label>
-          <div className="relative">
-          <Mail aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-[#777]" />
-          <Input
+          <FloatingInput
             id="recover-email"
             name="email"
             type="email"
-            placeholder="Tu correo electrónico"
-            className={authInputClassName}
+            label="Correo electrónico"
             autoComplete="email"
             required
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
           />
-          </div>
 
           {safeState.message && (
             <p

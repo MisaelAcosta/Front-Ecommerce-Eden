@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Eye, EyeOff } from "lucide-react";
+import { FloatingInput } from "./floating-input";
 import { Button } from "@/components/ui/button";
 import { loginUserAction } from "@/components/data/actions/auth-actions";
 import {
@@ -19,6 +19,7 @@ export function LoginForm({
   onSwitchToRegister,
   onSwitchToForgot,
 }: LoginFormProps) {
+  // ===== Estado del formulario y visibilidad de la contraseña =====
   const [showPassword, setShowPassword] = useState(false);
   const [state, formAction, isPending] = useActionState<LoginState, FormData>(
     loginUserAction,
@@ -27,6 +28,7 @@ export function LoginForm({
 
   const safeState: LoginState = state ?? initialLoginState;
 
+  // ===== Después de iniciar sesión | Regreso seguro a la página anterior =====
   useEffect(() => {
     if (safeState.ok) {
       const t = setTimeout(() => {
@@ -41,18 +43,16 @@ export function LoginForm({
 
   return (
     <section className="mx-auto w-full text-black tracking-[-0.07em]">
+      {/* ===== Bienvenida ===== */}
       <h1 className="text-[40px] font-semibold leading-tight">Bienvenido</h1>
       <p className="mt-1 text-base text-[#6b6b6b]">Por favor ingresa tus datos.</p>
+      {/* ===== Formulario de inicio de sesión ===== */}
       <form action={formAction} className="mt-9">
         <div className="space-y-6">
-          <div>
-          <label htmlFor="identifier" className="mb-2 block text-sm font-medium">Correo electrónico</label>
-          <div className="relative">
-          <Mail aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-[#777]" />
-          <Input
+          {/* Campo de correo electrónico */}
+          <FloatingInput
             type="email"
-            placeholder="Tu correo electrónico"
-            className="h-[50px] rounded-[5px] border border-[#bababa] bg-white pl-12 text-base text-black shadow-none placeholder:text-[#818181] focus-visible:border-black focus-visible:ring-1 focus-visible:ring-black"
+            label="Correo electrónico"
             id="identifier"
             name="identifier"
             autoComplete="email"
@@ -61,16 +61,10 @@ export function LoginForm({
             autoCorrect="off"
             spellCheck={false}
           />
-          </div>
-          </div>
-          <div>
-          <label htmlFor="password" className="mb-2 block text-sm font-medium">Contraseña</label>
-          <div className="relative">
-            <LockKeyhole aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-[#777]" />
-            <Input
+          {/* Campo de contraseña y botón para mostrarla u ocultarla */}
+            <FloatingInput
               type={showPassword ? "text" : "password"}
-              placeholder="Tu contraseña"
-              className="h-[50px] rounded-[5px] border border-[#bababa] bg-white pl-12 pr-12 text-base text-black shadow-none placeholder:text-[#818181] focus-visible:border-black focus-visible:ring-1 focus-visible:ring-black"
+              label="Contraseña"
               id="password"
               name="password"
               autoComplete="current-password"
@@ -78,7 +72,7 @@ export function LoginForm({
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-            />
+              endAdornment={
             <button
               type="button"
               onClick={() => setShowPassword((value) => !value)}
@@ -87,13 +81,15 @@ export function LoginForm({
             >
               {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
-          </div>
-          </div>
+              }
+            />
         </div>
 
+        {/* ===== Recuperación de contraseña ===== */}
         <div className="mt-2 text-right">
           <button type="button" className="min-h-11 text-sm text-[#666] underline-offset-4 hover:text-black hover:underline focus-visible:outline-2 focus-visible:outline-black" onClick={onSwitchToForgot}>¿Olvidaste tu contraseña?</button>
         </div>
+        {/* Mensaje de error o confirmación del inicio de sesión */}
         {safeState.message && (
           <p
             role={safeState.ok ? "status" : "alert"}
@@ -105,6 +101,7 @@ export function LoginForm({
           </p>
         )}
 
+        {/* ===== Botón de ingreso ===== */}
         <Button
           type="submit"
           className="mt-4 h-[50px] w-full cursor-pointer rounded-[5px] bg-black text-base font-medium text-white hover:bg-black/85 disabled:opacity-50"
@@ -114,6 +111,7 @@ export function LoginForm({
         </Button>
       </form>
 
+      {/* ===== Enlace al registro ===== */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-1 text-sm text-[#666] lg:absolute lg:bottom-1 lg:left-0 lg:right-0 lg:mt-0">
         <span>¿No tienes una cuenta?</span>
         <button
