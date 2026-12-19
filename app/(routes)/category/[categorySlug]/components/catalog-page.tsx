@@ -8,6 +8,7 @@ import { useGetCategoryProduct } from "@/api/useGetCategoryProducts";
 import SmoothScroll from "@/components/animation_page/smooth-scroll";
 import { buildFeaturedProductCardData, FeaturedProductCard } from "@/components/featured-products";
 import { ProductCardSkeleton } from "@/components/skeleton-product";
+import { PriceRangeSlider } from "@/components/ui/price-range-slider";
 
 type Sort = "default" | "price-asc" | "price-desc" | "recent";
 const sorts: { value: Sort; label: string }[] = [
@@ -27,6 +28,8 @@ export default function CatalogPage() {
   const [page, setPage] = useState(1);
   const [min, setMin] = useState("");
   const [max, setMax] = useState("");
+  const [priceLimit, setPriceLimit] = useState<number | null>(null);
+  const [debouncedPrice, setDebouncedPrice] = useState({ min: "", max: "" });
   const [newest, setNewest] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(categorySlug);
   const { categories, loading: categoriesLoading, error: categoriesError } = useGetCategories();
@@ -36,9 +39,38 @@ export default function CatalogPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const minPrice = min === "" ? undefined : Number(min);
-  const maxPrice = max === "" ? undefined : Number(max);
-  const invalidPrice = minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice;
+  // Se consulta el precio más alto de todo el catálogo, no solo de la página visible.
+  useEffect(() => {
+    const controller = new AbortController();
+    const base = process.env.NEXT_PUBLIC_BACKEND_URL;
+    if (!base) return () => controller.abort();
+    const params = new URLSearchParams({ "sort[0]": "price:desc", "pagination[pageSize]": "1", "fields[0]": "price" });
+    fetch(`${base}/api/products?${params}`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("No se pudo obtener el rango de precios.");
+        return response.json();
+      })
+      .then((result) => {
+        const product = result.data?.[0];
+        const price = Number(product?.attributes?.price ?? product?.price);
+        if (Number.isFinite(price) && price > 0) setPriceLimit(Math.ceil(price / 1000) * 1000);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) console.error("[price range]", error);
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedPrice({ min, max }), 350);
+    return () => window.clearTimeout(timer);
+  }, [min, max]);
+
+  const minPrice = debouncedPrice.min === "" ? undefined : Number(debouncedPrice.min);
+  const maxPrice = debouncedPrice.max === "" ? undefined : Number(debouncedPrice.max);
+  const invalidPrice = min !== "" && max !== "" && Number(min) > Number(max);
+  const invalidDebouncedPrice = minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice;
+  const sliderMaximum = priceLimit === null ? null : Math.max(priceLimit, Math.ceil(Math.max(Number(min) || 0, Number(max) || 0) / 1000) * 1000);
   const { products, loading, error, total, totalPages } = useGetCategoryProduct({
     categorySlug,
     subSlug: sub?.category === categorySlug ? sub.slug : null,
@@ -46,8 +78,8 @@ export default function CatalogPage() {
     page,
     pageSize: 9,
     sortBy: sort,
-    minPrice: invalidPrice ? undefined : minPrice,
-    maxPrice: invalidPrice ? undefined : maxPrice,
+    minPrice: invalidDebouncedPrice ? undefined : minPrice,
+    maxPrice: invalidDebouncedPrice ? undefined : maxPrice,
     newestOnly: newest,
   });
 
@@ -67,8 +99,8 @@ export default function CatalogPage() {
         <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar..." className="w-full bg-transparent py-2 text-base outline-none placeholder:text-[#818181]" />
       </label>
       <nav aria-label="Categorías de productos" className="flex flex-col text-lg">
-        <button type="button" onClick={() => chooseCategory("todos-los-productos")} className={`min-h-12 text-left ${categorySlug === "todos-los-productos" && !newest ? "text-black" : "text-[#818181]"}`}>Todos los productos</button>
-        <button type="button" onClick={() => chooseCategory("todos-los-productos", true)} className={`min-h-12 text-left ${newest ? "text-black" : "text-[#818181]"}`}>Novedades</button>
+        <button type="button" onClick={() => chooseCategory("todos-los-productos")} aria-pressed={categorySlug === "todos-los-productos" && !newest} className={`min-h-12 text-left ${categorySlug === "todos-los-productos" && !newest ? "text-black" : "text-[#818181]"}`}>{categorySlug === "todos-los-productos" && !newest && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-black align-middle" />}Todos los productos</button>
+        <button type="button" onClick={() => chooseCategory("todos-los-productos", true)} aria-pressed={newest} className={`min-h-12 text-left ${newest ? "text-black" : "text-[#818181]"}`}>{newest && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-black align-middle" />}Novedades</button>
         {categoriesLoading && <p className="py-3 text-sm text-[#818181]">Cargando categorías...</p>}
         {categoriesError && <p className="py-3 text-sm">No se pudieron cargar las categorías.</p>}
         {categories.map((category) => {
@@ -77,7 +109,7 @@ export default function CatalogPage() {
           return (
             <div key={category.id} className="border-b border-black/10">
               <div className="flex items-center">
-                <button type="button" onClick={() => chooseCategory(category.slug)} className={`min-h-12 flex-1 text-left ${active ? "text-black" : "text-[#818181]"}`}>{category.categoryName}</button>
+                <button type="button" onClick={() => chooseCategory(category.slug)} aria-pressed={active} className={`min-h-12 flex-1 text-left ${active ? "text-black" : "text-[#818181]"}`}>{active && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-black align-middle" />}{category.categoryName}</button>
                 {!!category.subcategories?.length && <button type="button" aria-label={`${open ? "Ocultar" : "Mostrar"} subcategorías de ${category.categoryName}`} aria-expanded={open} onClick={() => setExpanded(open ? null : category.slug)} className="flex h-11 w-11 items-center justify-center"><ChevronDown size={16} className={open ? "rotate-180" : ""} /></button>}
               </div>
               {open && active && !!category.subcategories?.length && <div className="flex flex-col border-l border-black/15 pl-4 pb-3">
@@ -89,6 +121,18 @@ export default function CatalogPage() {
       </nav>
       <fieldset>
         <legend className="mb-4 text-lg">Precio</legend>
+        {sliderMaximum !== null && (
+          <PriceRangeSlider
+            maximum={sliderMaximum}
+            value={[Math.min(Number(min) || 0, sliderMaximum), max === "" ? sliderMaximum : Math.min(Number(max) || 0, sliderMaximum)]}
+            disabled={invalidPrice}
+            onChange={([lower, upper]) => {
+              setMin(lower === 0 ? "" : String(lower));
+              setMax(upper === sliderMaximum ? "" : String(upper));
+              setPage(1);
+            }}
+          />
+        )}
         <div className="grid grid-cols-2 gap-3">
           <label className="text-sm text-[#666]">Desde
             <input type="number" min="0" inputMode="numeric" value={min} onChange={(event) => { setMin(event.target.value); setPage(1); }} placeholder="$ 0" className="mt-1 h-11 w-full rounded-[5px] border border-black/20 px-2 text-base text-black outline-none focus:border-black" />

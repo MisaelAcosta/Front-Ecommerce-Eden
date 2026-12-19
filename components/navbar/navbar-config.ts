@@ -3,6 +3,7 @@ export type NavbarItem = {
   label: string;
   mobileNumber: string;
   matches: (pathname: string) => boolean;
+  hidden?: boolean;
 };
 
 // Agrupamos las reglas de rutas del navbar en un solo archivo para que
@@ -32,6 +33,8 @@ export const PRIMARY_NAV_ITEMS: NavbarItem[] = [
     label: "Imprime",
     mobileNumber: "04",
     matches: (pathname) => pathname.startsWith("/cotiza"),
+    // Oculto temporalmente del navbar; la ruta sigue disponible para desarrollo.
+    hidden: true,
   },
 ];
 
@@ -40,15 +43,16 @@ export function isNavItemCurrent(pathname: string, item: NavbarItem) {
 }
 
 export function getVisibleMobileNavItems(pathname: string) {
-  const currentItem = PRIMARY_NAV_ITEMS.find((item) =>
+  const availableItems = PRIMARY_NAV_ITEMS.filter((item) => !item.hidden);
+  const currentItem = availableItems.find((item) =>
     isNavItemCurrent(pathname, item)
   );
 
   // En rutas auxiliares (Favoritos, Checkout, Perfil), el logo ya permite volver
   // al inicio. Asi el overlay conserva tres enlaces y no se desborda en movil.
   if (!currentItem) {
-    return PRIMARY_NAV_ITEMS.filter((item) => item.href !== "/");
+    return availableItems.filter((item) => item.href !== "/");
   }
 
-  return PRIMARY_NAV_ITEMS.filter((item) => item.href !== currentItem.href);
+  return availableItems.filter((item) => item.href !== currentItem.href);
 }

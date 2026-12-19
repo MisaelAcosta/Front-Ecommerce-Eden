@@ -1,11 +1,10 @@
 "use client";
 
-import "@/bones/registry";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Skeleton as BoneyardSkeleton } from "boneyard-js/react";
+import { HomeHeroSkeleton } from "@/components/home-skeleton";
 import { useGetFeaturedBlock1 } from "@/api/useGetFeaturedBlock1";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 
@@ -339,30 +338,7 @@ const Block1 = () => {
   );
   };
 
-  return (
-    <BoneyardSkeleton
-      name="home-hero"
-      loading={loading}
-      className="h-full w-full bg-[#ececec] [&>[data-boneyard-content]]:h-full"
-      color="rgba(0,0,0,0.08)"
-      select="viewport"
-      fixture={
-        <section className="relative h-[700px] w-full overflow-hidden bg-black sm:h-[760px] lg:h-[720px] xl:h-[820px] 2xl:h-[925px]">
-          <HeroSlideVisual
-            mobileUrl="/movil.png"
-            desktopUrl="/movil.png"
-            mobileAlt=""
-            desktopAlt=""
-            title="Productos destacados"
-            description="Descubre nuestras novedades"
-          />
-        </section>
-      }
-      fallback={<div className="h-full w-full bg-[#ececec]" />}
-    >
-      {loading ? null : renderReady()}
-    </BoneyardSkeleton>
-  );
+  return loading ? <HomeHeroSkeleton /> : renderReady();
 };
 
 export default Block1;

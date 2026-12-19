@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { SubscriptionForm } from "@/components/subscription-form";
 
 export default function Subscriptions() {
@@ -8,11 +7,11 @@ export default function Subscriptions() {
        `max-w-[1350px]` alinea esta banda con las demas secciones de Inicio.
        Ajustar `px` cambia solo los margenes laterales fuera de la imagen.
        ================================================================ */
-    <section className="mx-auto max-w-[1350px] px-3 py-10 lg:px-8 2xl:px-0">
+    <section className="mx-auto max-w-[1350px] px-3 py-10 sm:py-14 lg:px-8 2xl:px-0">
       {/* ==============================================================
-          SUSCRIPCIONES: IMAGEN DE FONDO
-          `aspect-[3.7/1]` conserva la proporcion de suscripcion_gmail.png
-          en escritorio. En movil, `min-h-[360px]` reserva aire vertical
+          SUSCRIPCIONES: VIDEO DE FONDO
+          La proporcion panoramica se mantiene en escritorio.
+          En movil, la altura minima reserva aire vertical
           para que el titulo, la descripcion y el formulario no se encimen.
          ============================================================== */}
       <div
@@ -22,36 +21,26 @@ export default function Subscriptions() {
           lg:min-h-0 lg:aspect-[3.3/1]
         "
       >
-        {/*
-          IMAGEN MOVIL: version vertical de la escena. Se usa antes de `lg`
-          para mostrar el fantasma completo y mantener espacio oscuro al centro.
-        */}
-        <Image
-          src="/movil.png"
-          alt=""
-          fill
-          sizes="(max-width: 1023px) 100vw, 0px"
-          className="object-cover object-center  lg:hidden"
-        />
+        {/* VIDEO DE FONDO: se adapta al contenedor tanto en móvil como en escritorio. */}
+        <video
+          aria-hidden="true"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/suscripcion_gmail.png"
+          className="absolute inset-0 size-full object-cover object-center"
+        >
+          <source src="/suscripcion.webm" type="video/webm" />
+        </video>
 
-        {/*
-          IMAGEN ESCRITORIO: conserva la composicion panoramica original.
-          `lg:block` la activa desde 1024px en adelante.
-        */}
-        <Image
-          src="/suscripcion_gmail.png"
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 1350px, 0px"
-          className="hidden object-cover object-center  lg:block"
-        />
-
-        {/* CAPA DE CONTRASTE: `bg-black/30` oscurece la imagen sin ocultarla. */}
+        {/* CAPA DE CONTRASTE: `bg-black/30` oscurece el video sin ocultarlo. */}
         <div aria-hidden="true" className="absolute inset-0 bg-black/30" />
 
         {/* ============================================================
             CONTENIDO CENTRAL: TITULO Y FORMULARIO
-            Este grupo esta centrado sobre la imagen. `gap-4` controla la
+            Este grupo esta centrado sobre el video. `mt-4` controla la
             separacion entre [SUSCRIBETE] y el rectangulo para el correo.
            ============================================================ */}
         <div

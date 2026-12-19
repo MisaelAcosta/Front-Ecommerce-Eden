@@ -94,61 +94,78 @@ function normalizeSubcategories(raw: RawSubcategoryRelation | undefined): Catego
   return [];
 }
 
+// La lista se comparte entre montajes en el navegador y se actualiza periódicamente.
+const CATEGORIES_CACHE_MS = 5 * 60 * 1000;
+let cachedCategories: CategoryType[] | null = null;
+let cachedAt = 0;
+let pendingCategories: Promise<CategoryType[]> | null = null;
+
+function fetchCategories(): Promise<CategoryType[]> {
+  if (pendingCategories) return pendingCategories;
+
+  pendingCategories = (async () => {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/categories?populate[mainImage]=true&populate[sub_categories]=true`,
+      { method: "GET", headers: { "Content-Type": "application/json" } }
+    );
+
+    if (!res.ok) throw new Error("Bad response from categories");
+
+    const json = await res.json();
+    const mapped: CategoryType[] =
+      json?.data?.map((rawItem: RawCategory) => {
+        const item = rawItem.attributes ?? rawItem;
+        const mainImages = normalizeMediaList(item.mainImage);
+        return {
+          id: rawItem.id,
+          categoryName: item.categoryName ?? "",
+          slug: item.slug ?? String(rawItem.id),
+          description: item.description ?? null,
+          isFeatured: item.isFeatured ?? null,
+          mainImage: mainImages[0] ?? null,
+          mainImages,
+          subcategories: normalizeSubcategories(item.sub_categories),
+        };
+      }) ?? [];
+
+    cachedCategories = mapped;
+    cachedAt = Date.now();
+    return mapped;
+  })().finally(() => {
+    pendingCategories = null;
+  });
+  return pendingCategories;
+}
+
 export const useGetCategories = (): HookReturn => {
-  const [categories, setCategories] = useState<CategoryType[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [categories, setCategories] = useState<CategoryType[]>(() => cachedCategories ?? []);
+  const [loading, setLoading] = useState<boolean>(() => cachedCategories === null);
   const [error, setError] = useState<boolean>(false);
 
   useEffect(() => {
-    const fetchCategories = async () => {
+    let active = true;
+    const loadCategories = async () => {
+      if (cachedCategories !== null && Date.now() - cachedAt < CATEGORIES_CACHE_MS) {
+        setCategories(cachedCategories);
+        setLoading(false);
+        return;
+      }
+
       try {
-        setLoading(true);
-
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/categories?populate[mainImage]=true&populate[sub_categories]=true`,
-          {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (!res.ok) {
-          throw new Error("Bad response from categories");
-        }
-
-        const json = await res.json();
-
-        const mapped: CategoryType[] =
-          json?.data?.map((rawItem: RawCategory) => {
-            const item = rawItem.attributes ?? rawItem;
-            const mainImages = normalizeMediaList(item.mainImage);
-
-            return {
-              id: rawItem.id,
-              categoryName: item.categoryName ?? "",
-              slug: item.slug ?? String(rawItem.id),
-              description: item.description ?? null,
-              isFeatured: item.isFeatured ?? null,
-              mainImage: mainImages[0] ?? null,
-              mainImages,
-              subcategories: normalizeSubcategories(item.sub_categories),
-            };
-          }) ?? [];
-
+        const mapped = await fetchCategories();
+        if (!active) return;
         setCategories(mapped);
         setError(false);
       } catch (err) {
         console.error("[useGetCategories] ERROR ===>", err);
-        setError(true);
-        setCategories([]);
+        if (active && cachedCategories === null) setError(true);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    fetchCategories();
+    void loadCategories();
+    return () => { active = false; };
   }, []);
 
   return { categories, loading, error };

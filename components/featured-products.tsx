@@ -1,6 +1,5 @@
 "use client";
 
-import "@/bones/registry";
 import { useGetFeaturedProducts } from "@/api/useGetFeaturedProducts";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ShoppingCart, X } from "lucide-react";
@@ -24,9 +23,8 @@ import { toAbsUrl } from "@/lib/media";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { fadeUp } from "@/lib/fade-up";
-import { ProductCardSkeleton } from "@/components/skeleton-product";
+import { HomeProductsSkeleton } from "@/components/home-skeleton";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
-import { Skeleton as BoneyardSkeleton } from "boneyard-js/react";
 
 type ProductImage = {
   url?: string | null;
@@ -84,22 +82,6 @@ export type FeaturedProductCardData = {
   image2: string | null;
   promotions: PromotionType[];
 };
-
-const featuredCaptureProducts: FeaturedProductCardData[] = Array.from(
-  { length: 4 },
-  (_, index) => ({
-    id: -(index + 1),
-    displayName: "PRODUCTO DESTACADO",
-    secondaryName: "",
-    productSlug: "",
-    basePrice: 14990,
-    finalPrice: 14990,
-    hasDiscount: false,
-    image1: "/frog.png",
-    image2: null,
-    promotions: [],
-  })
-);
 
 // Promotion helpers used to decide the final visible price.
 function isPromoActive(p: PromotionType, now = new Date()) {
@@ -544,42 +526,7 @@ const FeaturedProducts = () => {
         viewport={{ once: true, amount: 0.15 }}
         custom={0.2}
       >
-        <BoneyardSkeleton
-          name="home-top-ventas"
-          loading={loading}
-          className={loading ? "min-h-[331px] sm:min-h-[405px] lg:min-h-[345px]" : undefined}
-          select="viewport"
-          color="rgba(0,0,0,0.08)"
-          fixture={
-            <Carousel>
-              <CarouselContent className="ml-1 md:-ml-4">
-                {featuredCaptureProducts.map((product) => (
-                  <FeaturedProductCard
-                    key={product.id}
-                    product={product}
-                    onOpenProduct={() => {}}
-                  />
-                ))}
-              </CarouselContent>
-              <CarouselPrevious className="border-0 bg-transparent shadow-none hover:bg-transparent" />
-              <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
-            </Carousel>
-          }
-          fallback={
-            <Carousel>
-              <CarouselContent className="ml-1 md:-ml-4">
-                {Array.from({ length: 4 }).map((_, index) => (
-                  <CarouselItem
-                    key={`featured-product-skeleton-${index}`}
-                    className="basis-[76%] px-1 sm:basis-1/2 md:px-1 lg:basis-1/4"
-                  >
-                    <ProductCardSkeleton />
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-            </Carousel>
-          }
-        >
+        {loading ? <HomeProductsSkeleton /> : (
           <Carousel>
             <CarouselContent className="ml-1 md:-ml-4">
               {featuredProducts.map((product) => (
@@ -595,7 +542,7 @@ const FeaturedProducts = () => {
             <CarouselPrevious className="border-0 bg-transparent shadow-none hover:bg-transparent" />
             <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
           </Carousel>
-        </BoneyardSkeleton>
+        )}
       </motion.div>
     </section>
   );

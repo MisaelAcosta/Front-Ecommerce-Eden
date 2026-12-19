@@ -1,36 +1,20 @@
 "use client";
 
-import "@/bones/registry";
 import { useGetNewProducts } from "@/api/useGetNewProduct";
 import {
   buildFeaturedProductCardData,
   FeaturedProductCard,
 } from "@/components/featured-products";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
-import { ProductCardSkeleton } from "@/components/skeleton-product";
+import { HomeProductsSkeleton } from "@/components/home-skeleton";
 import {
   Carousel,
   CarouselContent,
-  CarouselItem,
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import { fadeUp } from "@/lib/fade-up";
-import { Skeleton as BoneyardSkeleton } from "boneyard-js/react";
 import { motion } from "motion/react";
-
-const captureProducts = Array.from({ length: 4 }, (_, index) =>
-  buildFeaturedProductCardData({
-    id: -(index + 1),
-    productName: "PRODUCTO NUEVO",
-    slug: "",
-    active: true,
-    isFeatured: false,
-    newProduct: true,
-    price: 14990,
-    images: [{ id: index, url: "/frog.png" }],
-  })
-);
 
 const NewProducts = () => {
   const { result, loading } = useGetNewProducts();
@@ -63,35 +47,7 @@ const NewProducts = () => {
         viewport={{ once: true, amount: 0.15 }}
         custom={0.2}
       >
-        <BoneyardSkeleton
-          name="home-new-products"
-          loading={loading}
-          className={loading ? "min-h-[331px] sm:min-h-[405px] lg:min-h-[345px]" : undefined}
-          select="viewport"
-          color="rgba(0,0,0,0.08)"
-          fixture={
-            <Carousel>
-              <CarouselContent className="ml-1 md:-ml-4">
-                {captureProducts.map((product) => (
-                  <FeaturedProductCard key={product.id} product={product} onOpenProduct={() => {}} />
-                ))}
-              </CarouselContent>
-              <CarouselPrevious className="border-0 bg-transparent shadow-none hover:bg-transparent" />
-              <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
-            </Carousel>
-          }
-          fallback={
-            <Carousel>
-              <CarouselContent className="ml-1 md:-ml-4">
-                {Array.from({ length: 4 }, (_, index) => (
-                  <CarouselItem key={index} className="basis-[76%] px-1 sm:basis-1/3 md:px-3 lg:basis-1/4">
-                    <ProductCardSkeleton />
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-            </Carousel>
-          }
-        >
+        {loading ? <HomeProductsSkeleton /> : (
           <Carousel>
             <CarouselContent className="ml-1 md:-ml-4">
               {products.map((product) => (
@@ -101,7 +57,7 @@ const NewProducts = () => {
             <CarouselPrevious className="border-0 bg-transparent shadow-none hover:bg-transparent" />
             <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
           </Carousel>
-        </BoneyardSkeleton>
+        )}
       </motion.div>
     </section>
   );
