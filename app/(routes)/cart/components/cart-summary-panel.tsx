@@ -36,11 +36,9 @@ function formatSummaryPrice(value: number) {
 function CartSummaryContent({
   mode,
   onContinue,
-  onContinueToProduct,
 }: {
   mode: "desktop" | "mobile";
   onContinue: () => void;
-  onContinueToProduct: (slug: string) => void;
 }) {
   const { items, removeItem, incQty, decQty } = useCart();
   const [productNames, setProductNames] = useState<Record<string, string>>({});
@@ -167,9 +165,7 @@ function CartSummaryContent({
         </div>
       </div>
       <div className="mt-auto">
-        <CartRecommendations items={items} onOpenProduct={(slug) => {
-          onContinueToProduct(slug);
-        }} />
+        <CartRecommendations items={items} />
         <button
           type="button"
           onClick={onContinue}
@@ -244,11 +240,6 @@ export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
     setMobileOpen(false);
     window.setTimeout(() => navigateWithTransition("/cart"), 120);
   };
-  const handleOpenProduct = (slug: string) => {
-    setDesktopOpen(false);
-    setMobileOpen(false);
-    window.setTimeout(() => navigateWithTransition(`/product/${slug}`), 120);
-  };
 
   return (
     <>
@@ -260,7 +251,7 @@ export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
             aria-describedby={undefined}
             className="w-full overflow-hidden border-l-0 bg-white p-0 text-black [&>button]:right-5 [&>button]:top-6 [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-[#eeeeee] [&>button]:p-2 [&>button]:text-black sm:w-[375px] sm:max-w-[375px]"
           >
-            <CartSummaryContent mode="desktop" onContinue={handleContinue} onContinueToProduct={handleOpenProduct} />
+            <CartSummaryContent mode="desktop" onContinue={handleContinue} />
           </SheetContent>
         </Sheet>
       </div>
@@ -273,7 +264,7 @@ export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
               <X size={22} />
               <span className="sr-only">Cerrar resumen</span>
             </DrawerClose>
-            <CartSummaryContent mode="mobile" onContinue={handleContinue} onContinueToProduct={handleOpenProduct} />
+            <CartSummaryContent mode="mobile" onContinue={handleContinue} />
           </DrawerContent>
         </Drawer>
       </div>

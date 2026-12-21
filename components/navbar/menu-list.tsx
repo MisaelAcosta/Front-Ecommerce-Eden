@@ -16,7 +16,7 @@ const MenuList = ({ pathname }: MenuListProps) => (
           <TransitionLink
             href={item.href}
             className={cn(
-              "group relative inline-flex items-center px-3 py-2 text-[12px] tracking-[-0.07em] transition-colors duration-300 xl:text-[13px]",
+              "group relative inline-flex items-center px-3 py-2 text-[12px] tracking-[-0.07em] transition-colors duration-300 lg:text-[16px]",
               isNavItemCurrent(pathname, item)
                 ? "text-[#C0FF01]"
                 : "text-white/80 hover:text-[#C0FF01]"
