@@ -9,13 +9,13 @@ import { useCartWizard } from "@/hooks/use-cart-wizard";
 import { CartCheckoutSkeleton, CartOrderSkeleton } from "./components/cart-page-skeleton";
 
 function subscribeHydration(callback: () => void) {
-  const unsubscribeCart = useCart.persist.onFinishHydration(callback);
-  const unsubscribeWizard = useCartWizard.persist.onFinishHydration(callback);
-  return () => { unsubscribeCart(); unsubscribeWizard(); };
+  const unsubscribeCart = useCart.persist?.onFinishHydration(callback);
+  const unsubscribeWizard = useCartWizard.persist?.onFinishHydration(callback);
+  return () => { unsubscribeCart?.(); unsubscribeWizard?.(); };
 }
 
 function isHydrated() {
-  return useCart.persist.hasHydrated() && useCartWizard.persist.hasHydrated();
+  return (useCart.persist?.hasHydrated() ?? true) && (useCartWizard.persist?.hasHydrated() ?? true);
 }
 
 export default function Page() {

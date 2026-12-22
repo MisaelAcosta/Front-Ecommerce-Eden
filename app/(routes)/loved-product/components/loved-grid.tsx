@@ -10,7 +10,11 @@ import { ProductCardSkeleton } from "@/components/skeleton-product";
 import { Skeleton } from "@/components/skeleton";
 
 function subscribeHydration(callback: () => void) {
-  return useLoved.persist.onFinishHydration(callback);
+  return useLoved.persist?.onFinishHydration(callback) ?? (() => {});
+}
+
+function isHydrated() {
+  return useLoved.persist?.hasHydrated() ?? true;
 }
 
 function LovedGridSkeleton() {
@@ -29,7 +33,7 @@ function LovedGridSkeleton() {
 
 export default function LovedGrid() {
   const items = useLoved((state) => state.items);
-  const hydrated = useSyncExternalStore(subscribeHydration, useLoved.persist.hasHydrated, () => false);
+  const hydrated = useSyncExternalStore(subscribeHydration, isHydrated, () => false);
   const { navigateWithTransition } = useNavigationTransition();
 
   if (!hydrated) return <LovedGridSkeleton />;
