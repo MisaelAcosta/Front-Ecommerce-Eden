@@ -1,9 +1,9 @@
 "use client";
 
 import { useGetTempProducts } from "@/api/useGetTempProducts";
-import { useRef } from "react";
 import { QuickAddToCart, type FeaturedProductCardData } from "@/components/featured-products";
 import { HomePromotionsSkeleton } from "@/components/home-skeleton";
+import { Skeleton as LoadingSkeleton } from "@/components/skeleton";
 import type { ResponseType } from "@/types/response";
 import { formatPrice } from "@/lib/formatPrice";
 import type { PromotionType } from "@/types/promotion";
@@ -201,7 +201,6 @@ function TempProductCard({
   product: TempProductCardData;
   onOpenProduct: (slug: string) => void;
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
   const {
     id,
     displayName,
@@ -215,7 +214,7 @@ function TempProductCard({
 
   return (
     <article key={id} className="group w-full">
-      <div ref={cardRef} className="relative aspect-[669/595] overflow-hidden rounded-[5px] lg:rounded-[10px] bg-neutral-100">
+      <div className="relative aspect-[669/595] overflow-hidden rounded-[5px] lg:rounded-[10px] bg-neutral-100">
       <button
         type="button"
         className="
@@ -253,7 +252,6 @@ function TempProductCard({
       </button>
       <QuickAddToCart
         product={product}
-        cardRef={cardRef}
         className="absolute bottom-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed sm:bottom-6 sm:right-6"
       />
       </div>
@@ -323,8 +321,12 @@ const TempProducts = () => {
         >
           Promociones
         </motion.h3>
-        {formattedExpiryDates.length === 1 && <p className="text-sm tracking-[-0.07em] text-[#818181] sm:text-xl">Expira el {formattedExpiryDates[0]}</p>}
-        {formattedExpiryDates.length > 1 && <p className="text-sm tracking-[-0.07em] text-black sm:text-xl">Las ofertas expiran en fechas distintas</p>}
+        {loading ? <LoadingSkeleton aria-hidden="true" className="h-4 w-48 rounded-[2px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /> : (
+          <>
+            {formattedExpiryDates.length === 1 && <p className="text-sm tracking-[-0.07em] text-[#818181] sm:text-xl">Expira el {formattedExpiryDates[0]}</p>}
+            {formattedExpiryDates.length > 1 && <p className="text-sm tracking-[-0.07em] text-black sm:text-xl">Las ofertas expiran en fechas distintas</p>}
+          </>
+        )}
       </div>
 
       <motion.div

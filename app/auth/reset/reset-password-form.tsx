@@ -5,6 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff } from "lucide-react";
+import { AuthPendingSkeleton } from "@/components/auth/auth-skeleton";
 import {
   resetPasswordAction,
   type ResetPasswordState,
@@ -104,7 +105,7 @@ export default function ResetPasswordForm({ code }: { code: string }) {
           disabled={!code || isPending}
           className="h-11 w-full rounded-xl bg-black text-sm font-semibold tracking-wide text-white hover:bg-black/90"
         >
-          {isPending ? "Guardando..." : "ACTUALIZAR CONTRASEÑA"}
+          {isPending ? <AuthPendingSkeleton label="Guardando..." /> : "ACTUALIZAR CONTRASEÑA"}
         </Button>
       </form>
 

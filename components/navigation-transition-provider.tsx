@@ -300,6 +300,11 @@ export function NavigationTransitionProvider({
     }
 
     initialLoaderStartedRef.current = true;
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type === "reload") {
+      setShowInitialLoader(false);
+      return;
+    }
     animateInitialLoader();
   }, [animateInitialLoader]);
 

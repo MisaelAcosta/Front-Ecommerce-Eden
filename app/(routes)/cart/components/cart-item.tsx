@@ -6,6 +6,8 @@ import { useCart } from "@/hooks/use-cart";
 import type { CartLine } from "@/types/cart";
 import { formatPrice } from "@/lib/formatPrice";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
+import { useState } from "react";
+import { SummarySkeleton } from "./summary-skeleton";
 
 interface CartItemProps {
   item: CartLine;
@@ -29,16 +31,17 @@ const CartItem = ({ item }: CartItemProps) => {
   const { navigateWithTransition } = useNavigationTransition();
   const { removeItem, incQty, decQty } = useCart();
   const isPrintQuote = item.kind === "print-quote";
+  const [loadedImage, setLoadedImage] = useState<string | null>(null);
   const destination = isPrintQuote ? "/cotiza" : `/product/${item.productSlug}`;
 
   return (
-    <li className="flex items-start gap-3 py-5 sm:gap-6 sm:py-7">
+    <li className="flex items-start gap-3 py-5 sm:gap-5 sm:py-6">
       {/* La cotización 3D navega de vuelta a /cotiza; los productos normales conservan su detalle. */}
       <button
         type="button"
         onClick={() => navigateWithTransition(destination)}
         aria-label={`Ver ${item.variantName}`}
-        className="shrink-0 cursor-pointer overflow-hidden rounded-[5px] bg-[#f1f1f1] focus-visible:outline-2 focus-visible:outline-black"
+        className="relative shrink-0 cursor-pointer overflow-hidden rounded-[5px] bg-[#ededed] focus-visible:outline-2 focus-visible:outline-black"
       >
         <Image
           src={item.imageUrl}
@@ -46,15 +49,18 @@ const CartItem = ({ item }: CartItemProps) => {
           width={112}
           height={112}
           unoptimized
-          className="h-20 w-20 object-contain sm:h-[150px] sm:w-[150px]"
+          onLoad={() => setLoadedImage(item.imageUrl)}
+          onError={() => setLoadedImage(item.imageUrl)}
+          className="h-20 w-20 object-contain sm:h-28 sm:w-28"
         />
+        {loadedImage !== item.imageUrl && <SummarySkeleton aria-hidden="true" className="absolute inset-0 rounded-[5px] bg-gradient-to-r from-[#c5c5c5] to-[#dedede] motion-reduce:!animate-none" />}
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row 
       sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2
-            className="break-words text-base leading-snug text-black sm:text-2xl"
+            className="break-words text-sm leading-snug text-black sm:text-lg"
           >
             {item.variantName}
           </h2>
@@ -73,7 +79,7 @@ const CartItem = ({ item }: CartItemProps) => {
               </p>
             </div>
           ) : (
-            <div className="mt-2 flex items-center pt-2 lg:pt-4 gap-2">
+            <div className="mt-2 flex items-center gap-2">
               <button
                 onClick={() => decQty(item.id)}
                 disabled={item.qty <= 1}
@@ -105,7 +111,7 @@ const CartItem = ({ item }: CartItemProps) => {
         <div className="flex items-center justify-between gap-4 
         sm:justify-end">
           <p
-            className="whitespace-nowrap text-base font-semibold text-black sm:text-xl"
+            className="whitespace-nowrap text-sm font-semibold text-black sm:text-base"
           >
             {formatPrice(item.unitPrice * item.qty)}
           </p>

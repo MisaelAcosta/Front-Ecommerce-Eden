@@ -9,6 +9,7 @@ import { getShippingCost } from "@/lib/shipping";
 import { formatPrice } from "@/lib/formatPrice";
 import { RegionCombobox, CommuneCombobox } from "@/components/profile/region-commune-select";
 import { AddressSearchDemo } from "./address-search-demo";
+import { SummarySkeleton } from "../summary-skeleton";
 
 const inputClass = "peer h-14 w-full rounded-[5px] border border-transparent bg-[#f4f4f4] px-4 pb-1 pt-5 text-base text-black outline-none transition-colors focus:border-black motion-reduce:transition-none";
 const floatingLabelClass = "pointer-events-none absolute left-4 top-2 text-xs leading-none text-black/60 transition-all peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-base peer-placeholder-shown:text-black/75 peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:text-black/60 motion-reduce:transition-none";
@@ -116,14 +117,13 @@ export function CheckoutForm({ onPay, isPaying, error }: {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-7 tracking-[-0.07em]">
-      {session === "guest" && (
-        <p className="text-sm leading-snug text-[#818181]">Inicia sesión o regístrate para guardar tus direcciones.</p>
-      )}
+      {session === "loading" && <div role="status" aria-label="Comprobando sesión" className="flex h-14 items-center rounded-[5px] bg-[#ededed] px-4"><SummarySkeleton aria-hidden="true" className="h-4 w-3/5 rounded-[3px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /></div>}
       {session === "authenticated" && <div>
         <button type="button" onClick={loadAccount} disabled={loadingAccount} className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[5px] bg-[#f4f4f4] px-4 text-left text-sm text-black/70 hover:bg-[#ebebeb] disabled:opacity-50">
           <UserRound size={20} aria-hidden="true" />
           {loadingAccount ? "Cargando datos..." : "Usar datos y dirección de mi cuenta"}
         </button>
+        {loadingAccount && <div role="status" aria-label="Cargando datos de la cuenta" className="mt-2 space-y-2"><SummarySkeleton aria-hidden="true" className="h-4 w-3/5 rounded-[3px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /><SummarySkeleton aria-hidden="true" className="h-4 w-2/5 rounded-[3px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /></div>}
         {accountMessage && <p role="status" className="mt-2 text-sm text-black/70">{accountMessage}</p>}
       </div>}
 
@@ -186,6 +186,9 @@ export function CheckoutForm({ onPay, isPaying, error }: {
         <div className="flex justify-between border-t border-black/20 pt-4 text-xl font-semibold"><span>Total</span><span>{formatPrice(subtotal + shipping.cost)}</span></div>
       </div>
       {(!step03.region || !step03.comuna || !step03.calle || !step03.numero) && <p className="text-sm text-black/65">Selecciona o completa la dirección para continuar.</p>}
+      {session === "guest" && (
+        <p className="text-sm leading-snug text-[#818181]">Inicia sesión o regístrate para guardar tus direcciones.</p>
+      )}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <button type="submit" disabled={items.length === 0 || isPaying || !step03.region || !step03.comuna || !step03.calle || !step03.numero} className="min-h-14 w-full cursor-pointer rounded-[10px] bg-black px-4 text-lg font-medium text-white hover:bg-black/85 disabled:cursor-not-allowed disabled:opacity-45">
         {isPaying ? "Redirigiendo a Flow..." : "Pagar"}

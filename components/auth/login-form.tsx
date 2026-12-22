@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { FloatingInput } from "./floating-input";
 import { Button } from "@/components/ui/button";
+import { AuthPendingSkeleton } from "./auth-skeleton";
 import { loginUserAction } from "@/components/data/actions/auth-actions";
 import {
   initialLoginState,
@@ -107,7 +108,7 @@ export function LoginForm({
           className="mt-4 h-[50px] w-full cursor-pointer rounded-[5px] bg-black text-base font-medium text-white hover:bg-black/85 disabled:opacity-50"
           disabled={isPending}
         >
-          {isPending ? "Ingresando..." : "Ingresar"}
+          {isPending ? <AuthPendingSkeleton label="Ingresando..." /> : "Ingresar"}
         </Button>
       </form>
 

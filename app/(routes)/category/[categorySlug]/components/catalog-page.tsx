@@ -9,6 +9,7 @@ import SmoothScroll from "@/components/animation_page/smooth-scroll";
 import { buildFeaturedProductCardData, FeaturedProductCard } from "@/components/featured-products";
 import { ProductCardSkeleton } from "@/components/skeleton-product";
 import { PriceRangeSlider } from "@/components/ui/price-range-slider";
+import { CatalogCategoriesSkeleton, CatalogPaginationSkeleton, CatalogTitleSkeleton, CatalogToolbarSkeleton } from "./catalog-skeleton";
 
 type Sort = "default" | "price-asc" | "price-desc" | "recent";
 const sorts: { value: Sort; label: string }[] = [
@@ -32,6 +33,7 @@ export default function CatalogPage() {
   const [debouncedPrice, setDebouncedPrice] = useState({ min: "", max: "" });
   const [newest, setNewest] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(categorySlug);
+  const [hasLoadedProducts, setHasLoadedProducts] = useState(false);
   const { categories, loading: categoriesLoading, error: categoriesError } = useGetCategories();
 
   useEffect(() => {
@@ -82,6 +84,10 @@ export default function CatalogPage() {
     maxPrice: invalidDebouncedPrice ? undefined : maxPrice,
     newestOnly: newest,
   });
+  useEffect(() => {
+    if (!loading) setHasLoadedProducts(true);
+  }, [loading]);
+  const initialLoading = loading && !hasLoadedProducts;
 
   const chooseCategory = (slug: string, onlyNew = false) => {
     setSub(null);
@@ -99,9 +105,9 @@ export default function CatalogPage() {
         <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar..." className="w-full bg-transparent py-2 text-base outline-none placeholder:text-[#818181]" />
       </label>
       <nav aria-label="Categorías de productos" className="flex flex-col text-lg">
+        {categoriesLoading ? <CatalogCategoriesSkeleton /> : <>
         <button type="button" onClick={() => chooseCategory("todos-los-productos")} aria-pressed={categorySlug === "todos-los-productos" && !newest} className={`min-h-12 text-left ${categorySlug === "todos-los-productos" && !newest ? "text-black" : "text-[#818181]"}`}>{categorySlug === "todos-los-productos" && !newest && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-black align-middle" />}Todos los productos</button>
         <button type="button" onClick={() => chooseCategory("todos-los-productos", true)} aria-pressed={newest} className={`min-h-12 text-left ${newest ? "text-black" : "text-[#818181]"}`}>{newest && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-black align-middle" />}Novedades</button>
-        {categoriesLoading && <p className="py-3 text-sm text-[#818181]">Cargando categorías...</p>}
         {categoriesError && <p className="py-3 text-sm">No se pudieron cargar las categorías.</p>}
         {categories.map((category) => {
           const open = expanded === category.slug;
@@ -118,6 +124,7 @@ export default function CatalogPage() {
             </div>
           );
         })}
+        </>}
       </nav>
       <fieldset>
         <legend className="mb-4 text-lg">Precio</legend>
@@ -150,7 +157,7 @@ export default function CatalogPage() {
     <SmoothScroll>
       <main className="bg-white pt-32 text-black tracking-[-0.07em] lg:pt-40">
         <div className="mx-auto max-w-[1600px] px-4 pb-24 sm:px-6 lg:px-10 lg:pb-32">
-          <h1 className="mb-12 text-center text-5xl font-medium leading-none sm:text-6xl lg:mb-20 lg:text-[96px]">Catálogo</h1>
+          {initialLoading ? <CatalogTitleSkeleton /> : <h1 className="mb-12 text-center text-5xl font-medium leading-none sm:text-6xl lg:mb-20 lg:text-[96px]">Catálogo</h1>}
           <div className="grid gap-8 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-16">
             <aside className="hidden lg:block">{filters}</aside>
             <div className="min-w-0">
@@ -158,7 +165,7 @@ export default function CatalogPage() {
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 border-b border-black/15 text-lg [&::-webkit-details-marker]:hidden"><SlidersHorizontal size={18} /> Buscar y filtrar <ChevronDown size={16} className="ml-auto" /></summary>
                 <div className="py-5">{filters}</div>
               </details>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              {initialLoading ? <CatalogToolbarSkeleton /> : <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <p aria-live="polite" className="text-base text-[#818181]">{loading ? "Cargando productos..." : `${products.length} de ${total} ${total === 1 ? "producto" : "productos"}`}</p>
                 <label className="flex min-h-11 items-center gap-2 text-base">
                   <span>Ordenar por:</span>
@@ -166,7 +173,7 @@ export default function CatalogPage() {
                     {sorts.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
                 </label>
-              </div>
+              </div>}
               {error ? <p role="alert" className="py-12">No se pudieron cargar los productos. Inténtalo nuevamente más tarde.</p> : loading ? (
                 <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">{Array.from({ length: 9 }, (_, index) => <ProductCardSkeleton key={index} />)}</div>
               ) : products.length === 0 ? (
@@ -176,6 +183,7 @@ export default function CatalogPage() {
                   {products.map((product) => <FeaturedProductCard key={product.id} grid product={buildFeaturedProductCardData(product)} onOpenProduct={(slug) => { if (slug) router.push(`/product/${slug}`); }} />)}
                 </div>
               )}
+              {initialLoading && <CatalogPaginationSkeleton />}
               {!loading && !error && totalPages > 1 && <nav aria-label="Paginación del catálogo" className="mt-7 flex flex-wrap items-center justify-between gap-4">
                 <span className="text-[#818181]">Página {page} de {totalPages}</span>
                 <div className="flex items-center gap-1">

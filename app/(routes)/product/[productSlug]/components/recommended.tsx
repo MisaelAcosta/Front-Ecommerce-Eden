@@ -37,7 +37,7 @@ export default function Recommended({ currentProductId, categorySlug }: Recommen
         Te puede interesar
       </h2>
       {loading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-label="Cargando recomendaciones">
+        <div role="status" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-label="Cargando recomendaciones">
           {Array.from({ length: 4 }, (_, index) => <ProductCardSkeleton key={index} />)}
         </div>
       ) : (

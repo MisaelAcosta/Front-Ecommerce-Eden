@@ -29,6 +29,12 @@
   }
 }
 
+@keyframes summary-skeleton-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
 @keyframes eden-toast-out {
   from {
     opacity: 1;

@@ -1,10 +1,10 @@
 "use client";
 
 import { useGetFeaturedProducts } from "@/api/useGetFeaturedProducts";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShoppingCart, X } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
-import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { VariantType } from "@/types/variant";
 import {
   Carousel,
@@ -220,7 +220,7 @@ export function buildFeaturedProductCardData(product: ProductType): FeaturedProd
   };
 }
 
-export function QuickAddToCart({ product, cardRef, className }: { product: FeaturedProductCardData; cardRef: RefObject<HTMLDivElement | null>; className?: string }) {
+export function QuickAddToCart({ product, className }: { product: FeaturedProductCardData; className?: string }) {
   const [open, setOpen] = useState(false);
   const [variants, setVariants] = useState<VariantType[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -291,7 +291,6 @@ export function QuickAddToCart({ product, cardRef, className }: { product: Featu
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverAnchor virtualRef={cardRef as RefObject<HTMLDivElement>} />
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -310,11 +309,12 @@ export function QuickAddToCart({ product, cardRef, className }: { product: Featu
         </button>
       </PopoverTrigger>
       <PopoverContent
-        align="start"
+        align="end"
         side="bottom"
         sideOffset={8}
+        collisionPadding={12}
         aria-label={`Selecciona una variante de ${product.displayName}`}
-        className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-24px)] rounded-[5px] border-0 bg-[rgba(236,236,236,0.94)] p-3 text-black shadow-md backdrop-blur-[4.6px] sm:p-[15px]"
+        className="w-[320px] max-w-[calc(100vw-24px)] rounded-[5px] border border-[#818181] bg-white p-3 text-black shadow-md sm:p-[15px]"
       >
         <div className="flex items-start justify-between gap-3">
           <p className="text-base leading-[21px] tracking-[-0.07em]">Selecciona el producto</p>
@@ -366,7 +366,6 @@ export function FeaturedProductCard({
   onOpenProduct: (slug: string) => void;
   grid?: boolean;
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
   const Wrapper = grid ? "div" : CarouselItem;
   const {
     id,
@@ -386,7 +385,6 @@ export function FeaturedProductCard({
       className={grid ? "min-w-0 p-0" : "basis-[76%] sm:basis-1/3 lg:basis-1/4 px-1 md:px-3"}
     >
       <Card
-        ref={cardRef}
         className={`
           group relative ${grid ? "" : "my-4"} aspect-square w-full overflow-hidden
           rounded-[5px] border-none bg-[#eeeeee] p-0 shadow-none
@@ -477,7 +475,7 @@ export function FeaturedProductCard({
               </p>
             )}
             </div>
-            <QuickAddToCart product={product} cardRef={cardRef} />
+            <QuickAddToCart product={product} />
           </div>
         </CardContent>
       </Card>

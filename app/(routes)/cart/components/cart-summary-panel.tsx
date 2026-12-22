@@ -7,6 +7,7 @@ import { CartRecommendations } from "./cart-recommendations";
 import { useCart } from "@/hooks/use-cart";
 import { formatPrice } from "@/lib/formatPrice";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
+import { SummarySkeleton } from "./summary-skeleton";
 import {
   Sheet,
   SheetContent,
@@ -33,6 +34,14 @@ function formatSummaryPrice(value: number) {
   return formatPrice(value).replace("$", "").trim();
 }
 
+function ProductNameSkeleton() {
+  return (
+    <span role="status" aria-label="Cargando nombre del producto" className="block py-1">
+      <SummarySkeleton aria-hidden="true" className="h-3 w-28 rounded-[2px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" />
+    </span>
+  );
+}
+
 function CartSummaryContent({
   mode,
   onContinue,
@@ -41,7 +50,7 @@ function CartSummaryContent({
   onContinue: () => void;
 }) {
   const { items, removeItem, incQty, decQty } = useCart();
-  const [productNames, setProductNames] = useState<Record<string, string>>({});
+  const [productNames, setProductNames] = useState<Record<string, string | null>>({});
   const productSlugs = useMemo(() => [...new Set(items.filter((item) => item.kind === "product").map((item) => item.productSlug))].join("|"), [items]);
   useEffect(() => {
     if (!productSlugs) return;
@@ -50,16 +59,16 @@ function CartSummaryContent({
     void Promise.all(slugs.map(async (slug) => {
       try {
         const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products?filters[slug][$eq]=${encodeURIComponent(slug)}`, { signal: controller.signal });
-        if (!response.ok) return null;
+        if (!response.ok) return [slug, null] as const;
         const json = await response.json();
         const product = json.data?.[0];
         const name = product?.attributes?.productName ?? product?.productName;
-        return typeof name === "string" ? [slug, name] as const : null;
+        return [slug, typeof name === "string" ? name : null] as const;
       } catch {
-        return null;
+        return [slug, null] as const;
       }
     })).then((entries) => {
-      if (!controller.signal.aborted) setProductNames(Object.fromEntries(entries.filter((entry) => entry !== null)));
+      if (!controller.signal.aborted) setProductNames((previous) => ({ ...previous, ...Object.fromEntries(entries) }));
     });
     return () => controller.abort();
   }, [mode, productSlugs]);
@@ -82,8 +91,10 @@ function CartSummaryContent({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 pt-1 text-sm leading-snug">
-                      <p className="break-words text-[#7d7d7d]">{item.kind === "product" ? productNames[item.productSlug] ?? item.variantName : item.variantName}</p>
-                      {item.kind === "product" && productNames[item.productSlug] && item.variantName.toLocaleLowerCase("es") !== productNames[item.productSlug].toLocaleLowerCase("es") && (
+                      {item.kind === "product" && productNames[item.productSlug] === undefined ? <ProductNameSkeleton /> : (
+                        <p className="break-words text-[#7d7d7d]">{item.kind === "product" ? productNames[item.productSlug] ?? item.variantName : item.variantName}</p>
+                      )}
+                      {item.kind === "product" && productNames[item.productSlug] && item.variantName.toLocaleLowerCase("es") !== productNames[item.productSlug]?.toLocaleLowerCase("es") && (
                         <p className="break-words text-[#7d7d7d]">{item.variantName}</p>
                       )}
                       <p className="mt-1 font-medium text-black tabular-nums">{formatSummaryPrice(item.unitPrice * item.qty)}</p>
@@ -137,8 +148,10 @@ function CartSummaryContent({
                 <div className="flex min-w-0 flex-1 flex-col justify-between">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 text-[15px] leading-snug">
-                      <p className="break-words">{item.kind === "product" ? productNames[item.productSlug] ?? item.variantName : "Impresión 3D"}</p>
-                      {(item.kind !== "product" || (productNames[item.productSlug] && item.variantName.toLocaleLowerCase("es") !== productNames[item.productSlug].toLocaleLowerCase("es"))) && (
+                      {item.kind === "product" && productNames[item.productSlug] === undefined ? <ProductNameSkeleton /> : (
+                        <p className="break-words">{item.kind === "product" ? productNames[item.productSlug] ?? item.variantName : "Impresión 3D"}</p>
+                      )}
+                      {(item.kind !== "product" || (productNames[item.productSlug] && item.variantName.toLocaleLowerCase("es") !== productNames[item.productSlug]?.toLocaleLowerCase("es"))) && (
                         <p className="break-words text-[#878787]">{item.variantName}</p>
                       )}
                     </div>

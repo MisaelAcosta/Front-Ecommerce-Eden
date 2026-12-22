@@ -7,12 +7,15 @@ import { ArrowLeft } from "lucide-react";
 import { LoginForm } from "./login-form";
 import { RegisterForm } from "./register-form";
 import { RecoverForm } from "./recover-form";
+import { Diamond } from "@/components/diamond";
 
 // 1 es velocidad normal; un valor menor reproduce el video más lento.
 const VIDEO_SPEED = 1.75;
 
 function AuthBackgroundVideo({ mobile = false }: { mobile?: boolean }) {
+  const [ready, setReady] = useState(false);
   return (
+    <>
     <video
       aria-hidden="true"
       autoPlay
@@ -21,11 +24,19 @@ function AuthBackgroundVideo({ mobile = false }: { mobile?: boolean }) {
       playsInline
       preload="metadata"
       onLoadedMetadata={(event) => { event.currentTarget.playbackRate = VIDEO_SPEED; }}
+      onLoadedData={() => setReady(true)}
+      onError={() => setReady(true)}
       // object-position permite ajustar qué parte del video queda visible.
       className={`absolute inset-0 size-full object-cover ${mobile ? "object-bottom" : "object-center"}`}
     >
       <source src="/ascify-dots-2026-12-18T03-37-45.webm" type="video/webm" />
     </video>
+    {!ready && (
+      <div role="status" aria-label="Cargando video" className="absolute inset-0 grid place-items-center bg-[#ededed]">
+        <Diamond aria-hidden="true" className="size-12 text-[#454545] motion-reduce:[&_rect]:animate-none" />
+      </div>
+    )}
+    </>
   );
 }
 

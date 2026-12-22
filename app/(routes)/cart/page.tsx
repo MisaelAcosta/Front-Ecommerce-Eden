@@ -4,9 +4,23 @@ import { useCart } from "@/hooks/use-cart";
 import CartItem from "./components/cart-item";
 import Summary from "./components/summary";
 import SmoothScroll from "@/components/animation_page/smooth-scroll";
+import { useSyncExternalStore } from "react";
+import { useCartWizard } from "@/hooks/use-cart-wizard";
+import { CartCheckoutSkeleton, CartOrderSkeleton } from "./components/cart-page-skeleton";
+
+function subscribeHydration(callback: () => void) {
+  const unsubscribeCart = useCart.persist.onFinishHydration(callback);
+  const unsubscribeWizard = useCartWizard.persist.onFinishHydration(callback);
+  return () => { unsubscribeCart(); unsubscribeWizard(); };
+}
+
+function isHydrated() {
+  return useCart.persist.hasHydrated() && useCartWizard.persist.hasHydrated();
+}
 
 export default function Page() {
   const { items } = useCart();
+  const hydrated = useSyncExternalStore(subscribeHydration, isHydrated, () => false);
 
   return (
     <SmoothScroll>
@@ -26,7 +40,7 @@ export default function Page() {
             
           </div>
 
-          {items.length === 0 ? (
+          {!hydrated ? <CartOrderSkeleton /> : items.length === 0 ? (
             <div className="border border-black/15 bg-[#f4f4f4] p-6">
               <p
                 className="text-sm text-black/55"
@@ -45,7 +59,7 @@ export default function Page() {
 
         {/* RESUMEN: se mantiene accesible mientras se revisan los productos. */}
         <aside className="lg:sticky lg:top-24">
-          <Summary />
+          {hydrated ? <Summary /> : <CartCheckoutSkeleton />}
         </aside>
       </div>
       </div>

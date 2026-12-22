@@ -1,6 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import { SubscriptionForm } from "@/components/subscription-form";
+import { HomeSubscriptionSkeleton } from "@/components/home-skeleton";
 
 export default function Subscriptions() {
+  const [videoReady, setVideoReady] = useState(false);
   return (
     /* ================================================================
        SUSCRIPCIONES: CONTENEDOR EXTERNO
@@ -21,6 +26,7 @@ export default function Subscriptions() {
           lg:min-h-0 lg:aspect-[3.3/1]
         "
       >
+        {!videoReady && <HomeSubscriptionSkeleton />}
         {/* VIDEO DE FONDO: se adapta al contenedor tanto en móvil como en escritorio. */}
         <video
           aria-hidden="true"
@@ -29,6 +35,8 @@ export default function Subscriptions() {
           loop
           playsInline
           preload="metadata"
+          onLoadedData={() => setVideoReady(true)}
+          onError={() => setVideoReady(true)}
           poster="/suscripcion_gmail.png"
           className="absolute inset-0 size-full object-cover object-center"
         >

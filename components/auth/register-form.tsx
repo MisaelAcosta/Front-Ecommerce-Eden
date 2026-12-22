@@ -7,6 +7,7 @@ import { FloatingInput } from "./floating-input";
 import { registerUserAction } from "@/components/data/actions/auth-actions";
 import { type RegisterState } from "@/components/data/actions/auth-state";
 import { Turnstile } from "./turnstile";
+import { AuthPendingSkeleton } from "./auth-skeleton";
 import {
   AuthCard,
   authLinkClassName,
@@ -91,7 +92,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           className={`mt-4 w-full ${authPrimaryButtonClassName}`}
           disabled={isPending || !captchaReady || safeState.ok}
         >
-          {isPending ? "Registrando..." : "Crear cuenta"}
+          {isPending ? <AuthPendingSkeleton label="Registrando..." /> : "Crear cuenta"}
         </Button>
       </form>
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Heart, ShoppingBag, Smile } from "lucide-react";
+import { Bookmark, ShoppingCart } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { LoginDialog } from "@/components/auth/login-dialog";
@@ -102,20 +102,12 @@ const Navbar = () => {
 
   // ===== # Navbar | Helpers de acciones =====
   // Triggers reutilizables para no duplicar la misma logica de sesion.
-  const renderProfileButton = (iconClassName: string) => {
+  const renderProfileButton = () => {
     if (loadingUser) {
       return null;
     }
 
     if (user) {
-      const icon = (
-        <Smile
-          strokeWidth={2.3}
-          fill="none"
-          className={cn(iconClassName, "text-[#ADFE00]")}
-        />
-      );
-
       return (
         <ProfileSheet
           user={user}
@@ -127,32 +119,21 @@ const Navbar = () => {
         >
           <button
             aria-label="Perfil"
-            className="cursor-pointer rounded-full p-2 transition-transform duration-300 hover:scale-105"
+            className="cursor-pointer whitespace-nowrap rounded-full px-2 py-2 text-[12px] text-[#ADFE00] transition-colors duration-300 hover:text-[#C0FF01] lg:text-[16px]"
           >
-            {icon}
+            Mi cuenta
           </button>
         </ProfileSheet>
       );
     }
 
-    const icon = (
-      <Smile
-        strokeWidth={2}
-        fill="none"
-        className={cn(
-          iconClassName,
-          "transition-colors duration-300 group-hover:text-[#C0FF01]"
-        )}
-      />
-    );
-
     return (
       <LoginDialog>
         <button
-          aria-label="Iniciar sesion"
-          className="group cursor-pointer rounded-full p-2"
+          aria-label="Iniciar sesión"
+          className="cursor-pointer whitespace-nowrap rounded-full px-2 py-2 text-[12px] text-white/80 transition-colors duration-300 hover:text-[#C0FF01] lg:text-[16px]"
         >
-          {icon}
+          Ingresar
         </button>
       </LoginDialog>
     );
@@ -180,13 +161,13 @@ const Navbar = () => {
           leading-none
         "
       >
-        <ShoppingBag
+        <ShoppingCart
           strokeWidth={1.5}
           className={cn(
             iconClassName,
             "shrink-0 translate-y-[0.5px] transition-colors duration-300",
             isCartPage
-              ? "text-[#C0FF01]"
+              ? "fill-current text-[#C0FF01]"
               : "text-white/90 group-hover:text-[#C0FF01]"
           )}
         />
@@ -259,15 +240,7 @@ const Navbar = () => {
                   py-2
                   "
                 >
-                {renderProfileButton(
-                  [
-                    "h-6",
-                    "w-6",
-                    "text-white/90",
-                    "transition-colors",
-                    "duration-300",
-                  ].join(" ")
-                )}
+                {renderProfileButton()}
 
                 <button
                   type="button"
@@ -280,7 +253,7 @@ const Navbar = () => {
                   )}
                   onClick={handleGoLoved}
                 >
-                  <Heart strokeWidth={2} className="h-6 w-6" />
+                  <Bookmark strokeWidth={1.5} className={cn("h-6 w-6", isLovedPage && "fill-current")} />
                 </button>
 
                 <div className="h-5 w-px bg-white/15" />
@@ -324,18 +297,9 @@ const Navbar = () => {
             {/* ---- Columna izquierda mobile: boton menu y acceso a perfil ---- */}
             <div className="flex items-center gap-1">
               <div className="rounded-[10px] p-1">
-              <ItemsMenuMobile scrolled={false} />
+              <ItemsMenuMobile scrolled={false} onLogout={() => { setUser(null); setProfile(null); }} />
             </div>
 
-              {renderProfileButton(
-                [
-                  "h-5",
-                  "w-5",
-                  "text-white/90",
-                  "transition-colors",
-                  "duration-300",
-                ].join(" ")
-              )}
             </div>
 
             {/* ---- Columna central mobile: Logo ilustracion ---- */}
@@ -373,7 +337,7 @@ const Navbar = () => {
                   )}
                   onClick={handleGoLoved}
                 >
-                  <Heart strokeWidth={2} className="h-5 w-5" />
+                  <Bookmark strokeWidth={1.5} className={cn("h-5 w-5", isLovedPage && "fill-current")} />
                 </button>
 
                 <div className="h-4 w-px bg-white/15" />

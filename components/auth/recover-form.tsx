@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { FloatingInput } from "./floating-input";
+import { AuthPendingSkeleton } from "./auth-skeleton";
 import {
   forgotPasswordAction,
   type ForgotState,
@@ -66,7 +67,7 @@ export function RecoverForm({ onSwitchToLogin }: RecoverFormProps) {
             disabled={isPending}
             className={`mt-4 w-full ${authPrimaryButtonClassName}`}
           >
-            {isPending ? "Enviando..." : "Enviar enlace"}
+            {isPending ? <AuthPendingSkeleton label="Enviando..." /> : "Enviar enlace"}
           </Button>
         </form>
       </div>

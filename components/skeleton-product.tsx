@@ -1,4 +1,5 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton as LoadingSkeleton } from "@/components/skeleton";
+import { Diamond } from "@/components/diamond";
 
 type ProductCardSkeletonProps = {
   className?: string;
@@ -8,100 +9,77 @@ const ProductCardSkeleton = ({ className }: ProductCardSkeletonProps) => {
   return (
     <div
       className={[
-        "relative flex w-full flex-col justify-between overflow-hidden border-none bg-white px-3 pt-4 pb-4 shadow-none",
+        "relative aspect-square w-full overflow-hidden rounded-[5px] bg-[#ededed]",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
       aria-hidden="true"
     >
-      <div className="absolute top-7 right-6 z-10">
-        <Skeleton className="h-9 w-9 rounded-full bg-black/8" />
+      <LoadingSkeleton className="absolute right-3 top-3 size-5 rounded-[3px] bg-gradient-to-r from-[#c5c5c5] to-[#d9d9d9] motion-reduce:!animate-none" />
+      <div className="absolute bottom-3 left-3 w-1/2 space-y-1 sm:bottom-4 sm:left-4">
+        <LoadingSkeleton className="h-3 w-4/5 rounded-[2px] bg-gradient-to-r from-[#bdbdbd] to-[#d1d1d1] motion-reduce:!animate-none" />
+        <LoadingSkeleton className="h-3 w-3/5 rounded-[2px] bg-gradient-to-r from-[#bdbdbd] to-[#d1d1d1] motion-reduce:!animate-none" />
       </div>
-
-      <div className="mb-3 flex w-full items-center justify-center overflow-hidden bg-white pt-1 pb-1 sm:mb-4">
-        <Skeleton className="aspect-4/5 w-full rounded-none bg-black/8" />
-      </div>
-
-      <div className="space-y-2">
-        <Skeleton className="h-5 w-4/5 rounded-none bg-black/8 sm:h-6" />
-        <Skeleton className="h-4 w-1/2 rounded-none bg-black/8 sm:h-5" />
-        <Skeleton className="h-4 w-24 rounded-none bg-black/8 sm:h-5" />
-      </div>
+      <LoadingSkeleton className="absolute bottom-3 right-3 size-9 rounded-full bg-gradient-to-r from-[#c5c5c5] to-[#d9d9d9] motion-reduce:!animate-none sm:bottom-4 sm:right-4" />
     </div>
   );
 };
 
-// SKELETON DE LA FICHA
-// Replica galeria, informacion y recomendados para evitar el salto visual mientras
-// Strapi carga. Los bloques `bg-black/8` son el tono neutro del catalogo.
+const placeholder = "bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none";
+
 const ProductDetailSkeleton = () => {
   return (
-    <div className="mx-auto w-full max-w-[1490px] pt-6 md:pt-8 lg:px-6 lg:pt-10 xl:px-0" aria-hidden="true">
-      {/* FICHA PRINCIPAL: misma grilla que la pagina de producto real. */}
-      <div className="grid gap-9 lg:grid-cols-2 lg:gap-0">
-        {/* GALERIA: el aspect-ratio conserva el espacio final de la imagen. */}
-        <div className="relative aspect-[3.5/5] bg-[#ececec] sm:aspect-[5/6] lg:aspect-square lg:pt-8 xl:pt-15">
-          <Skeleton className="h-full w-full rounded-none bg-black/8" />
-          <div className="absolute bottom-2 right-2 flex gap-1 bg-white/30 p-1">
-            <Skeleton className="size-10 rounded-none bg-black/12" />
-            <Skeleton className="size-10 rounded-none bg-black/8" />
-            <Skeleton className="size-10 rounded-none bg-black/8" />
+    <div role="status" aria-label="Cargando producto" className="mx-auto w-full max-w-[1490px] px-4 pt-28 sm:px-8 lg:pt-44">
+      <div aria-hidden="true" className="grid gap-8 lg:grid-cols-[minmax(0,800px)_minmax(0,570px)] lg:gap-16 xl:gap-24">
+        <div>
+          <div className="relative aspect-square overflow-hidden rounded-[15px] bg-[#ededed]">
+            <Diamond aria-hidden="true" className="absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 text-[#454545] motion-reduce:[&_rect]:animate-none" />
+            <LoadingSkeleton className={`absolute bottom-5 right-5 size-12 rounded-full ${placeholder}`} />
+          </div>
+          <div className="mt-5 flex gap-3">
+            {Array.from({ length: 4 }, (_, index) => (
+              <LoadingSkeleton key={index} className={`size-16 rounded-[3px] sm:size-20 ${placeholder}`} />
+            ))}
           </div>
         </div>
 
-        {/* INFORMACION: representa titulo, precio, descripcion, variantes y compra. */}
-        <div className="space-y-6 px-4 pt-7 lg:max-w-[560px] lg:justify-self-center lg:px-6 lg:pt-12 xl:max-w-[600px] xl:pl-30 xl:pr-0 xl:pt-30">
-          <div className="flex items-start justify-between gap-5">
-            <div className="min-w-0 flex-1 space-y-3">
-              <Skeleton className="h-12 w-4/5 rounded-none bg-black/8 lg:h-16" />
-              <Skeleton className="h-4 w-2/5 rounded-none bg-black/8" />
-            </div>
-            <div className="space-y-2 text-right">
-              <Skeleton className="ml-auto h-4 w-20 rounded-none bg-black/8" />
-              <Skeleton className="ml-auto h-4 w-16 rounded-none bg-black/8" />
-            </div>
+        <div className="flex min-w-0 flex-col">
+          <div className="flex items-start justify-between">
+            <LoadingSkeleton className={`h-6 w-36 rounded-[3px] ${placeholder}`} />
+            <LoadingSkeleton className={`size-6 rounded-[3px] ${placeholder}`} />
           </div>
-
-          <Skeleton className="h-px w-full rounded-none bg-black/10" />
-
-          {/* DESCRIPCION Y ESPECIFICACIONES */}
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-full rounded-none bg-black/8" />
-            <Skeleton className="h-3 w-11/12 rounded-none bg-black/8" />
-            <Skeleton className="h-3 w-4/5 rounded-none bg-black/8" />
+          <div className="mt-8 space-y-3">
+            <LoadingSkeleton className={`h-12 w-1/2 rounded-[3px] ${placeholder}`} />
+            <LoadingSkeleton className={`h-7 w-[22%] rounded-[3px] ${placeholder}`} />
           </div>
-          <div className="space-y-2 border-y border-black/10 py-4">
-            <Skeleton className="h-3 w-full rounded-none bg-black/8" />
-            <Skeleton className="h-3 w-3/4 rounded-none bg-black/8" />
-            <Skeleton className="h-3 w-5/6 rounded-none bg-black/8" />
+          <div className="mt-10 space-y-2">
+            <LoadingSkeleton className={`h-5 w-2/3 rounded-[3px] ${placeholder}`} />
+            <LoadingSkeleton className={`h-5 w-1/3 rounded-[3px] ${placeholder}`} />
+            <LoadingSkeleton className={`h-5 w-[28%] rounded-[3px] ${placeholder}`} />
           </div>
-
-          {/* VARIANTES Y ACCIONES */}
-          <div className="flex gap-2">
-            <Skeleton className="size-13 rounded-none bg-black/8" />
-            <Skeleton className="size-13 rounded-none bg-black/8" />
-            <Skeleton className="size-13 rounded-none bg-black/8" />
+          <div className="mt-10 space-y-3">
+            <LoadingSkeleton className={`h-5 w-20 rounded-[3px] ${placeholder}`} />
+            <LoadingSkeleton className={`size-16 rounded-[3px] ${placeholder}`} />
           </div>
-          <Skeleton className="h-px w-full rounded-none bg-black/10" />
-          <div className="flex gap-3">
-            <Skeleton className="size-10 rounded-none bg-black/8" />
-            <Skeleton className="h-10 w-28 rounded-none bg-black/8" />
-            <Skeleton className="h-10 flex-1 rounded-none bg-black/8" />
+          <div className="mt-16 flex items-center gap-8 lg:mt-32">
+            <LoadingSkeleton className={`h-8 w-1/4 rounded-[3px] ${placeholder}`} />
+            <LoadingSkeleton className={`h-14 flex-1 rounded-[3px] ${placeholder}`} />
+          </div>
+          <div className="mt-16 space-y-0 lg:mt-32">
+            {[0, 1].map((index) => (
+              <div key={index} className="border-t border-black/20 py-5 last:border-b">
+                <LoadingSkeleton className={`h-5 w-full rounded-[3px] ${placeholder}`} />
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* RECOMENDADOS: se reserva su posicion para que el footer no salte al cargar. */}
-      <section className="pt-24 lg:pt-32">
-        <Skeleton className="h-10 w-64 rounded-none bg-black/8" />
+      <section aria-hidden="true" className="pt-24 lg:pt-32">
+        <LoadingSkeleton className={`h-10 w-64 rounded-[3px] ${placeholder}`} />
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-6">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="space-y-3">
-              <Skeleton className="aspect-square w-full rounded-none bg-black/8" />
-              <Skeleton className="h-4 w-4/5 rounded-none bg-black/8" />
-            </div>
-          ))}
+          {Array.from({ length: 4 }).map((_, index) => <ProductCardSkeleton key={index} />)}
         </div>
       </section>
     </div>

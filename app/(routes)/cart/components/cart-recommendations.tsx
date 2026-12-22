@@ -10,6 +10,7 @@ import { toAbsUrl } from "@/lib/media";
 import { formatPrice } from "@/lib/formatPrice";
 import { useCart } from "@/hooks/use-cart";
 import { Plus } from "lucide-react";
+import { SummarySkeleton } from "./summary-skeleton";
 
 type RawProduct = ProductType & {
   attributes?: ProductType;
@@ -20,6 +21,23 @@ function productData(product: RawProduct) {
 }
 
 type Recommendation = { product: RawProduct; variant: VariantType };
+
+function RecommendationSkeleton() {
+  const placeholder = "bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none";
+  return (
+    <section className="mt-8" role="status" aria-label="Cargando recomendación">
+      <h4 className="mb-4 text-[13px] text-[#818181]">Recomendado para ti</h4>
+      <div aria-hidden="true" className="flex items-center gap-3 rounded-[5px] bg-[#ededed] p-2">
+        <SummarySkeleton className={`h-[57px] w-[57px] shrink-0 rounded-[3px] ${placeholder}`} />
+        <div className="min-w-0 flex-1 space-y-2">
+          <SummarySkeleton className={`h-3 w-4/5 rounded-[2px] ${placeholder}`} />
+          <SummarySkeleton className={`h-3 w-1/2 rounded-[2px] ${placeholder}`} />
+        </div>
+        <SummarySkeleton className={`h-[35px] w-[85px] shrink-0 rounded-[3px] ${placeholder}`} />
+      </div>
+    </section>
+  );
+}
 
 function finalPrice(variant: VariantType, product: ProductType) {
   const basePrice = Number(variant.price ?? product.price);
@@ -42,7 +60,7 @@ function finalPrice(variant: VariantType, product: ProductType) {
 export function CartRecommendations({ items }: {
   items: CartLine[];
 }) {
-  const [products, setProducts] = useState<Recommendation[]>([]);
+  const [result, setResult] = useState<{ sourceSlug: string; products: Recommendation[] } | null>(null);
   const addItem = useCart((state) => state.addItem);
   const cartProducts = items.filter((item) => item.kind === "product");
   const sourceSlug = cartProducts.at(-1)?.productSlug ?? "";
@@ -96,9 +114,9 @@ export function CartRecommendations({ items }: {
             return null;
           }
         }));
-        if (!controller.signal.aborted) setProducts(recommendations.filter((item): item is Recommendation => item !== null));
+        if (!controller.signal.aborted) setResult({ sourceSlug, products: recommendations.filter((item): item is Recommendation => item !== null) });
       } catch {
-        if (!controller.signal.aborted) setProducts([]);
+        if (!controller.signal.aborted) setResult({ sourceSlug, products: [] });
       }
     };
     void load();
@@ -107,15 +125,17 @@ export function CartRecommendations({ items }: {
 
   const recommendations = useMemo(() => {
     const seen = new Set<number>();
-    return products.filter(({ product }) => {
+    return (result?.sourceSlug === sourceSlug ? result.products : []).filter(({ product }) => {
       const data = productData(product);
       if (!data.slug || excludedIds.has(product.id) || excludedSlugs.has(data.slug) || seen.has(product.id)) return false;
       seen.add(product.id);
       return true;
     }).slice(0, 1);
-  }, [products, excludedIds, excludedSlugs]);
+  }, [result, sourceSlug, excludedIds, excludedSlugs]);
 
-  if (!sourceSlug || recommendations.length === 0) return null;
+  if (!sourceSlug) return null;
+  if (result?.sourceSlug !== sourceSlug) return <RecommendationSkeleton />;
+  if (recommendations.length === 0) return null;
 
   return (
     <section aria-label="Recomendado para ti" className="mt-8">

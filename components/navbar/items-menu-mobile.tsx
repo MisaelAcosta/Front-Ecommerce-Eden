@@ -62,9 +62,10 @@ const itemVariants: Variants = {
 
 type ItemsMenuMobileProps = {
   scrolled: boolean;
+  onLogout?: () => void;
 };
 
-export default function ItemsMenuMobile({ scrolled }: ItemsMenuMobileProps) {
+export default function ItemsMenuMobile({ scrolled, onLogout }: ItemsMenuMobileProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [originPx, setOriginPx] = useState("100% 0%");
@@ -73,6 +74,7 @@ export default function ItemsMenuMobile({ scrolled }: ItemsMenuMobileProps) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loadingUser, setLoadingUser] = useState(false);
   const btnRef = useRef<HTMLButtonElement | null>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   // Calculamos el origen del clipPath para que la apertura nazca desde el boton.
   const computeOrigin = () => {
@@ -220,31 +222,29 @@ export default function ItemsMenuMobile({ scrolled }: ItemsMenuMobileProps) {
                     </div>
                   ))}
 
-                  <div className="hidden">
+                  <div>
                     {loadingUser ? (
-                      <span className="block text-3xl font-semibold text-white opacity-40" />
+                      <span role="status" className="block text-3xl font-semibold text-white/50">Cargando...</span>
                     ) : user ? (
-                      <ProfileSheet
-                        user={user}
-                        profile={profile ?? undefined}
-                        onLogout={() => {
-                          setUser(null);
-                          setProfile(null);
+                      <button
+                        className="block text-[clamp(2.5rem,10vw,4.5rem)] font-semibold leading-none tracking-[-0.07em] text-white"
+                        type="button"
+                        onClick={() => {
+                          closeMenu();
+                          profileTriggerRef.current?.click();
                         }}
                       >
-                        <button
-                          className="block text-3xl font-semibold text-white"
-                          type="button"
-                          onClick={closeMenu}
-                        />
-                      </ProfileSheet>
+                        Mi cuenta
+                      </button>
                     ) : (
                       <LoginDialog>
                         <button
-                          className="block text-3xl font-semibold text-white"
+                          className="block text-[clamp(2.5rem,10vw,4.5rem)] font-semibold leading-none tracking-[-0.07em] text-white"
                           type="button"
                           onClick={closeMenu}
-                        />
+                        >
+                          Ingresar
+                        </button>
                       </LoginDialog>
                     )}
                   </div>
@@ -311,6 +311,19 @@ export default function ItemsMenuMobile({ scrolled }: ItemsMenuMobileProps) {
       </button>
 
       {mounted ? createPortal(overlay, document.body) : null}
+      {user && (
+        <ProfileSheet
+          user={user}
+          profile={profile ?? undefined}
+          onLogout={() => {
+            setUser(null);
+            setProfile(null);
+            onLogout?.();
+          }}
+        >
+          <button ref={profileTriggerRef} type="button" className="hidden" tabIndex={-1} aria-label="Abrir mi cuenta" />
+        </ProfileSheet>
+      )}
     </>
   );
 }

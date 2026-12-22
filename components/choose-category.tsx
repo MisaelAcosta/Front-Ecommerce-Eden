@@ -9,6 +9,7 @@ import { useGetCategories } from "@/api/useGetCategories";
 import type { CategoryType } from "@/types/category";
 import { toAbsUrl } from "@/lib/media";
 import { fadeUp } from "@/lib/fade-up";
+import { HomeCategoriesSkeleton } from "@/components/home-skeleton";
 
 const categoryVisuals = [
   { key: "libros", label: "Libros", matches: ["libros", "libro"], image: "/category/figma-libros.png", icon: BookOpen },
@@ -60,11 +61,7 @@ export default function ChooseCategory() {
 
       {error && <p role="status" className="mb-4 text-sm text-red-600">No se pudieron cargar las categorías.</p>}
       {loading ? (
-        <div aria-label="Cargando categorías" className="flex flex-col gap-3 md:h-[495px] md:flex-row">
-          {categoryVisuals.map((category, index) => (
-            <div key={category.key} className={`animate-pulse rounded-[10px] bg-zinc-200 ${index === 0 ? "h-[320px] md:h-full md:flex-[2.4]" : "h-20 md:h-full md:flex-1"}`} />
-          ))}
-        </div>
+        <HomeCategoriesSkeleton />
       ) : (
         <div className="flex flex-col gap-[10px] md:h-[495px] md:flex-row">
           {cards.map((category) => {
