@@ -122,9 +122,14 @@ test("registration requires consent, preserves phone and subscribes only after c
  global.fetch=async()=>({ok:true,json:async()=>({success:true,action:"register",hostname:"eden.test"})});
  const ctx=(path,body={},query={})=>({path,method:path.endsWith("email-confirmation")?"GET":"POST",request:{body},query,status:200,get:()=>"",set:()=>{},throw:(status,message)=>{throw Object.assign(new Error(message),{status});}});
  try {
-  const base={username:"person@domain.cl",email:"person@domain.cl",password:"secret",turnstileToken:"token",telefono:"+56912345678",marketingOptIn:true};
-  await assert.rejects(()=>middleware(ctx("/api/auth/local/register",base),async()=>assert.fail()),e=>e.status===400);
-  await assert.rejects(()=>middleware(ctx("/api/auth/local/register",{...base,acceptTerms:true,telefono:"abc"}),async()=>assert.fail()),e=>e.status===400);
+   const base={username:"person@domain.cl",email:"person@domain.cl",password:"Secret",turnstileToken:"token",telefono:"+56912345678",marketingOptIn:true};
+   await assert.rejects(()=>middleware(ctx("/api/auth/local/register",base),async()=>assert.fail()),e=>e.status===400);
+   await assert.rejects(()=>middleware(ctx("/api/auth/local/register",{...base,acceptTerms:true,telefono:"abc"}),async()=>assert.fail()),e=>e.status===400);
+   for(const password of ["short", "secret", "123456"]) {
+    await assert.rejects(()=>middleware(ctx("/api/auth/local/register",{...base,acceptTerms:true,password}),async()=>assert.fail()),e=>e.status===400);
+   }
+   await middleware(ctx("/api/auth/local/register",{...base,acceptTerms:true,password:"áéíÓúñ"}),async()=>{});
+   await middleware(ctx("/api/auth/local", {password:"secret"}),async()=>{});
   const registration=ctx("/api/auth/local/register",{...base,acceptTerms:true});
   await middleware(registration,async()=>{});
   assert.equal(registration.request.body.telefono,"+56912345678");

@@ -175,7 +175,7 @@ export default function CatalogPage() {
                 </label>
               </div>}
               {error ? <p role="alert" className="py-12">No se pudieron cargar los productos. Inténtalo nuevamente más tarde.</p> : loading ? (
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">{Array.from({ length: 9 }, (_, index) => <ProductCardSkeleton key={index} />)}</div>
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">{Array.from({ length: 9 }, (_, index) => <ProductCardSkeleton key={index} className="!aspect-[5/6] sm:!aspect-square" />)}</div>
               ) : products.length === 0 ? (
                 <p className="py-12 text-[#666]">No encontramos productos con estos filtros.</p>
               ) : (

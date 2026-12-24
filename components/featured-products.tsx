@@ -386,7 +386,7 @@ export function FeaturedProductCard({
     >
       <Card
         className={`
-          group relative ${grid ? "" : "my-4"} aspect-square w-full overflow-hidden
+          group relative ${grid ? "aspect-[5/6] sm:aspect-square" : "my-4 aspect-square"} w-full overflow-hidden
           rounded-[5px] border-none bg-[#eeeeee] p-0 shadow-none
         `}
       >

@@ -74,6 +74,7 @@ export async function registerUserAction(
   if (!turnstileToken || turnstileToken.length > 2048) return { ok: false, message: "Completa la verificación de seguridad e inténtalo de nuevo." };
 
   if (password.length < 6) return { ok: false, message: "Usa una contraseña de al menos 6 caracteres." };
+  if (!/\p{Lu}/u.test(password)) return { ok: false, message: "Agrega al menos una letra mayúscula a tu contraseña." };
   if (new TextEncoder().encode(password).length > 72) return { ok: false, message: "La contraseña es demasiado larga. Usa una más corta." };
   if (email.length > 254) return { ok: false, message: "Revisa la dirección de correo." };
   const username = email;

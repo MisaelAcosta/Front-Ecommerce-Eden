@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowLeft } from "lucide-react";
+import { FloatingInput } from "@/components/auth/floating-input";
 import { writeAccountProfile } from "@/lib/account-profile";
 import { CommuneCombobox, RegionCombobox } from "./region-commune-select";
 import type { ProfileData } from "./profile-types";
@@ -14,8 +15,16 @@ type Props = {
 };
 
 const emptyProfile: ProfileData = { nombre: "", rut: "", telefono: "", region: null, comuna: null, calle: "", numero: "", depto: "", nota: "", notifyWhatsapp: false, notifyEmail: true };
-const fieldClass = "h-12 w-full rounded-[5px] border border-transparent bg-[#f4f4f4] px-4 text-base text-black outline-none placeholder:text-[#818181] focus:border-black disabled:opacity-70";
-const labelClass = "mb-1 block text-sm text-[#555]";
+const locationClass = "h-14 rounded-[5px] border-transparent bg-[#f4f4f4] px-4 pb-1 pt-5 text-base text-black outline-none focus:border-black data-[state=open]:border-black disabled:opacity-50";
+
+function FloatingLocation({ label, selected, children }: { label: string; selected: boolean; children: React.ReactNode }) {
+  return (
+    <div className="group relative">
+      {children}
+      <span aria-hidden="true" className={`pointer-events-none absolute left-4 transition-all motion-reduce:transition-none ${selected ? "top-2 text-xs leading-none text-black/60" : "top-1/2 -translate-y-1/2 text-base text-black/75 group-focus-within:top-2 group-focus-within:translate-y-0 group-focus-within:text-xs group-focus-within:text-black/60"}`}>{label}</span>
+    </div>
+  );
+}
 
 export function ProfileInfoForm({ onBack, userId, initialProfile, onSaved }: Props) {
   const [saved, setSaved] = useState<ProfileData>({ ...emptyProfile, ...initialProfile });
@@ -56,17 +65,23 @@ export function ProfileInfoForm({ onBack, userId, initialProfile, onSaved }: Pro
       <form onSubmit={submit} className="flex-1 space-y-5 overflow-y-auto px-5 py-6 sm:px-8">
         <p className="text-sm text-[#666]">Estos datos te ayudarán a completar tus próximos pedidos.</p>
         <fieldset disabled={!editing || saving} className="space-y-4 disabled:opacity-75">
-          <div><label className={labelClass} htmlFor="profile-name">Nombre y apellido</label><input id="profile-name" className={fieldClass} autoComplete="name" value={form.nombre ?? ""} onChange={(e) => update("nombre", e.target.value)} /></div>
-          <div><label className={labelClass} htmlFor="profile-rut">RUT</label><input id="profile-rut" className={fieldClass} placeholder="12345678-9" value={form.rut ?? ""} onChange={(e) => update("rut", e.target.value)} /></div>
-          <div><label className={labelClass} htmlFor="profile-phone">Teléfono</label><input id="profile-phone" className={fieldClass} type="tel" autoComplete="tel" placeholder="+56912345678" value={form.telefono ?? ""} onChange={(e) => update("telefono", e.target.value)} /></div>
-          <div><span className={labelClass}>Región</span><RegionCombobox className={fieldClass} value={form.region} onChange={(region) => setForm((current) => ({ ...current, region, comuna: null }))} /></div>
-          <div><span className={labelClass}>Comuna</span><CommuneCombobox className={fieldClass} region={form.region} value={form.comuna} onChange={(comuna) => update("comuna", comuna)} /></div>
-          <div><label className={labelClass} htmlFor="profile-street">Calle</label><input id="profile-street" className={fieldClass} autoComplete="address-line1" value={form.calle ?? ""} onChange={(e) => update("calle", e.target.value)} /></div>
+          <FloatingInput id="profile-name" label="Nombre y apellido" autoComplete="name" value={form.nombre ?? ""} onChange={(e) => update("nombre", e.target.value)} />
+          <FloatingInput id="profile-phone" label="Teléfono" type="tel" autoComplete="tel" value={form.telefono ?? ""} onChange={(e) => update("telefono", e.target.value)} />
+          <FloatingLocation label="Región" selected={!!form.region}>
+            <RegionCombobox className={`${locationClass} ${!form.region ? "[&>span]:invisible" : ""}`} value={form.region} onChange={(region) => setForm((current) => ({ ...current, region, comuna: null }))} />
+          </FloatingLocation>
+          <FloatingLocation label="Comuna" selected={!!form.comuna}>
+            <CommuneCombobox className={`${locationClass} ${!form.comuna ? "[&>span]:invisible" : ""}`} region={form.region} value={form.comuna} onChange={(comuna) => update("comuna", comuna)} />
+          </FloatingLocation>
+          <FloatingInput id="profile-street" label="Calle" autoComplete="address-line1" value={form.calle ?? ""} onChange={(e) => update("calle", e.target.value)} />
           <div className="grid grid-cols-2 gap-3">
-            <div><label className={labelClass} htmlFor="profile-number">Número</label><input id="profile-number" className={fieldClass} value={form.numero ?? ""} onChange={(e) => update("numero", e.target.value)} /></div>
-            <div><label className={labelClass} htmlFor="profile-apartment">Depto. (opcional)</label><input id="profile-apartment" className={fieldClass} autoComplete="address-line2" value={form.depto ?? ""} onChange={(e) => update("depto", e.target.value)} /></div>
+            <FloatingInput id="profile-number" label="Número" value={form.numero ?? ""} onChange={(e) => update("numero", e.target.value)} />
+            <FloatingInput id="profile-apartment" label="Depto. (opcional)" autoComplete="address-line2" value={form.depto ?? ""} onChange={(e) => update("depto", e.target.value)} />
           </div>
-          <div><label className={labelClass} htmlFor="profile-note">Referencia (opcional)</label><textarea id="profile-note" className={`${fieldClass} min-h-24 py-3`} value={form.nota ?? ""} onChange={(e) => update("nota", e.target.value)} /></div>
+          <div className="relative">
+            <textarea id="profile-note" placeholder=" " className="peer min-h-24 w-full resize-y rounded-[5px] border border-transparent bg-[#f4f4f4] px-4 pb-1 pt-5 text-base text-black outline-none transition-colors focus:border-black motion-reduce:transition-none" value={form.nota ?? ""} onChange={(e) => update("nota", e.target.value)} />
+            <label htmlFor="profile-note" className="pointer-events-none absolute left-4 top-2 text-xs leading-none text-black/60 transition-all peer-placeholder-shown:top-5 peer-placeholder-shown:text-base peer-placeholder-shown:text-black/75 peer-focus:top-2 peer-focus:text-xs peer-focus:text-black/60 motion-reduce:transition-none">Referencia (opcional)</label>
+          </div>
         </fieldset>
         {message && <p role="status" className="text-sm text-green-700">{message}</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

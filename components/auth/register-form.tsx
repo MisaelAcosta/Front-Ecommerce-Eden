@@ -22,6 +22,17 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [captchaReady, setCaptchaReady] = useState(false);
+  const [phoneRest, setPhoneRest] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordFocused, setPasswordFocused] = useState(false);
+  const passwordLongEnough = password.length >= 6;
+  const passwordHasUppercase = /\p{Lu}/u.test(password);
+  const passwordHint = !passwordLongEnough
+    ? "Tu contraseña debe tener al menos 6 caracteres."
+    : !passwordHasUppercase
+      ? "Agrega al menos una letra mayúscula."
+      : "";
+  const showPasswordHint = Boolean(passwordHint) && (passwordFocused || password.length > 0);
 
   const [state, formAction, isPending] = useActionState<
     RegisterState,
@@ -34,7 +45,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
     <AuthCard title="Crea tu cuenta">
       <p className="mt-1 text-base text-[#6b6b6b]">Compra más rápido, revisa tus pedidos y guarda tus datos de envío.</p>
       <form action={formAction} className="mt-6">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
           <FloatingInput
             id="email"
             name="email"
@@ -46,15 +57,47 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             autoCorrect="off"
             spellCheck={false}
           />
-          <FloatingInput id="register-phone" name="telefono" type="tel" autoComplete="tel" label="Teléfono (opcional)" />
+          <div className="relative">
+            <input
+              id="register-phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-local"
+              pattern="[0-9]{8}"
+              title="Ingresa los 8 dígitos restantes del teléfono"
+              aria-describedby="register-phone-prefix"
+              value={phoneRest}
+              onChange={(event) => setPhoneRest(event.target.value.replace(/\D/g, "").slice(0, 8))}
+              className="h-14 w-full rounded-[5px] border border-transparent bg-[#f4f4f4] pb-1 pl-[74px] pr-4 pt-5 text-base text-black outline-none transition-colors focus:border-black motion-reduce:transition-none"
+            />
+            <label htmlFor="register-phone" className="pointer-events-none absolute left-4 top-2 text-xs leading-none text-black/60">Teléfono (opcional)</label>
+            <span id="register-phone-prefix" className="pointer-events-none absolute bottom-[7px] left-4 text-base text-black">+56 9</span>
+            <input type="hidden" name="telefono" value={phoneRest ? `+569${phoneRest}` : ""} />
+          </div>
 
-          <PasswordInput
-            id="password"
-            name="password"
-            label="Contraseña"
-            visible={showPassword}
-            onToggle={() => setShowPassword((value) => !value)}
-          />
+          <div
+            onFocus={() => setPasswordFocused(true)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setPasswordFocused(false);
+            }}
+          >
+            <PasswordInput
+              id="password"
+              name="password"
+              label="Contraseña"
+              visible={showPassword}
+              onToggle={() => setShowPassword((value) => !value)}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              ariaDescribedBy={showPasswordHint ? "password-requirements" : undefined}
+              invalid={showPasswordHint && !passwordFocused}
+            />
+            {showPasswordHint && (
+              <p id="password-requirements" aria-live="polite" className={`mt-1 text-sm ${passwordFocused ? "text-[#818181]" : "text-red-700"}`}>
+                {passwordHint}
+              </p>
+            )}
+          </div>
 
           <PasswordInput
             id="confirm_password"
@@ -116,6 +159,10 @@ type PasswordInputProps = {
   label: string;
   visible: boolean;
   onToggle: () => void;
+  value?: string;
+  onChange?: React.ChangeEventHandler<HTMLInputElement>;
+  ariaDescribedBy?: string;
+  invalid?: boolean;
 };
 
 function PasswordInput({
@@ -124,6 +171,10 @@ function PasswordInput({
   label,
   visible,
   onToggle,
+  value,
+  onChange,
+  ariaDescribedBy,
+  invalid,
 }: PasswordInputProps) {
   return (
       <FloatingInput
@@ -133,6 +184,10 @@ function PasswordInput({
         label={label}
         autoComplete="new-password"
         required
+        value={value}
+        onChange={onChange}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={invalid || undefined}
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}

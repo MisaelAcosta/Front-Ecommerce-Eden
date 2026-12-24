@@ -8,7 +8,6 @@ import { useCartWizard } from "@/hooks/use-cart-wizard";
 import { getShippingCost } from "@/lib/shipping";
 import { formatPrice } from "@/lib/formatPrice";
 import { RegionCombobox, CommuneCombobox } from "@/components/profile/region-commune-select";
-import { AddressSearchDemo } from "./address-search-demo";
 import { SummarySkeleton } from "../summary-skeleton";
 
 const inputClass = "peer h-14 w-full rounded-[5px] border border-transparent bg-[#f4f4f4] px-4 pb-1 pt-5 text-base text-black outline-none transition-colors focus:border-black motion-reduce:transition-none";
@@ -42,7 +41,6 @@ export function CheckoutForm({ onPay, isPaying, error }: {
   const [accountMessage, setAccountMessage] = useState<string | null>(null);
   const [loadingAccount, setLoadingAccount] = useState(false);
   const [session, setSession] = useState<"loading" | "guest" | "authenticated" | "error">("loading");
-  const [manualAddress, setManualAddress] = useState(false);
   const shipping = useMemo(() => getShippingCost(step03.region, step03.comuna), [step03.region, step03.comuna]);
   const subtotal = items.reduce((total, item) => total + item.unitPrice * item.qty, 0);
 
@@ -100,7 +98,6 @@ export function CheckoutForm({ onPay, isPaying, error }: {
         nota: profile?.nota ?? step03.nota,
         useAccount: true,
       });
-      setManualAddress(true);
       setAccountMessage("Cargamos los datos disponibles de tu cuenta. Revísalos antes de pagar.");
     } catch {
       setAccountMessage("No pudimos cargar tus datos. Inténtalo nuevamente.");
@@ -131,31 +128,31 @@ export function CheckoutForm({ onPay, isPaying, error }: {
         <legend className="mb-3 text-xl font-semibold">Contacto</legend>
         <FloatingInput label="Nombre y apellido" id="checkout-name" autoComplete="name" required minLength={2} value={step02.name} onChange={(e) => setStep02({ name: e.target.value })} />
         <FloatingInput label="Correo electrónico" id="checkout-email" type="email" autoComplete="email" required value={step02.email} onChange={(e) => setStep02({ email: e.target.value })} />
-        <FloatingInput label="Teléfono (+56 9)" id="checkout-phone" inputMode="numeric" autoComplete="tel-national" required pattern="[0-9]{8}" title="Ingresa los 8 dígitos del teléfono" value={step02.phoneRest} onChange={(e) => setStep02({ phoneRest: e.target.value.replace(/\D/g, "").slice(0, 8) })} />
+        <div className="relative">
+          <input
+            id="checkout-phone"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-local"
+            required
+            pattern="[0-9]{8}"
+            title="Ingresa los 8 dígitos restantes del teléfono"
+            aria-describedby="checkout-phone-prefix"
+            value={step02.phoneRest}
+            onChange={(e) => setStep02({ phoneRest: e.target.value.replace(/\D/g, "").slice(0, 8) })}
+            className={`${inputClass} pl-[74px]`}
+          />
+          <label htmlFor="checkout-phone" className="pointer-events-none absolute left-4 top-2 text-xs leading-none text-black/60">Teléfono</label>
+          <span id="checkout-phone-prefix" className="pointer-events-none absolute bottom-[7px] left-4 text-base text-black">+56 9</span>
+        </div>
       </fieldset>
 
       <fieldset className="space-y-2">
         <legend className="mb-3 text-xl font-semibold">Dirección</legend>
-        {process.env.NODE_ENV === "development" && (
-          <AddressSearchDemo onSelect={({ calle, numero, region, comuna }) => {
-            setStep03({
-              calle: calle ?? "",
-              numero: numero ?? "",
-              region: region ?? null,
-              comuna: comuna ?? null,
-            });
-            setManualAddress(!(calle && numero && region && comuna));
-          }} onEdit={() => {
-            setStep03({ calle: "", numero: "", comuna: null });
-          }} />
-        )}
-        {process.env.NODE_ENV === "development" && !manualAddress && <button type="button" onClick={() => setManualAddress(true)} className="min-h-11 cursor-pointer text-left text-sm text-black/70 underline underline-offset-4">Ingresar dirección manualmente</button>}
-        {(process.env.NODE_ENV !== "development" || manualAddress) && <>
-        <FloatingLocation label="Región" selected={!!step03.region}><RegionCombobox className={`h-14 rounded-[5px] border-transparent bg-[#f4f4f4] px-4 pb-1 pt-5 text-base text-black outline-none focus:border-black data-[state=open]:border-black ${!step03.region ? "[&>span]:invisible" : ""}`} value={step03.region} onChange={(region) => { setStep03({ region, comuna: null }); setManualAddress(true); }} /></FloatingLocation>
+        <FloatingLocation label="Región" selected={!!step03.region}><RegionCombobox className={`h-14 rounded-[5px] border-transparent bg-[#f4f4f4] px-4 pb-1 pt-5 text-base text-black outline-none focus:border-black data-[state=open]:border-black ${!step03.region ? "[&>span]:invisible" : ""}`} value={step03.region} onChange={(region) => { setStep03({ region, comuna: null }); }} /></FloatingLocation>
         <FloatingLocation label="Comuna" selected={!!step03.comuna}><CommuneCombobox className={`h-14 rounded-[5px] border-transparent bg-[#f4f4f4] px-4 pb-1 pt-5 text-base text-black outline-none focus:border-black data-[state=open]:border-black disabled:opacity-50 ${!step03.comuna ? "[&>span]:invisible" : ""}`} region={step03.region} value={step03.comuna} onChange={(comuna) => setStep03({ comuna })} /></FloatingLocation>
         <FloatingInput label="Calle" id="checkout-street" autoComplete="address-line1" required minLength={3} value={step03.calle} onChange={(e) => setStep03({ calle: e.target.value })} />
         <FloatingInput label="Número" id="checkout-number" required value={step03.numero} onChange={(e) => setStep03({ numero: e.target.value })} />
-        </>}
         <FloatingInput label="Depto. (opcional)" id="checkout-apartment" autoComplete="address-line2" value={step03.depto} onChange={(e) => setStep03({ depto: e.target.value })} />
         <div className="relative">
           <textarea id="checkout-note" placeholder=" " className={`${inputClass} min-h-20 resize-y`} value={step03.nota} onChange={(e) => setStep03({ nota: e.target.value })} />
