@@ -8,6 +8,8 @@ import { formatPrice } from "@/lib/formatPrice";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { useState } from "react";
 import { SummarySkeleton } from "./summary-skeleton";
+import { useCartProductDetails } from "@/hooks/use-cart-product-details";
+import { cartProductTitle } from "@/lib/cart-product-details";
 
 interface CartItemProps {
   item: CartLine;
@@ -31,6 +33,11 @@ const CartItem = ({ item }: CartItemProps) => {
   const { navigateWithTransition } = useNavigationTransition();
   const { removeItem, incQty, decQty } = useCart();
   const isPrintQuote = item.kind === "print-quote";
+  const productDetails = useCartProductDetails([item]);
+  const details = item.kind === "product" ? productDetails[item.productSlug] : null;
+  const title = item.kind === "product" ? cartProductTitle(item.productName ?? details?.productName, item.variantName) : item.variantName;
+  const subtitle = item.kind === "product" ? item.productSubtitle ?? details?.productSubtitle : null;
+  const category = item.kind === "product" ? item.categoryName ?? details?.categoryName : null;
   const [loadedImage, setLoadedImage] = useState<string | null>(null);
   const destination = isPrintQuote ? "/cotiza" : `/product/${item.productSlug}`;
 
@@ -62,8 +69,10 @@ const CartItem = ({ item }: CartItemProps) => {
           <h2
             className="break-words text-sm leading-snug text-black sm:text-lg"
           >
-            {item.variantName}
+            {title}
           </h2>
+          {subtitle && <p className="mt-1 break-words text-sm text-black/60">{subtitle}</p>}
+          {category && <p className="mt-1 break-words text-sm text-black/60">Categoría: {category}</p>}
 
           {isPrintQuote ? (
             <div className="mt-2 space-y-1">

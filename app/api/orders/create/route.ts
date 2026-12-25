@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { strapiAdminFetch } from "@/lib/strapi-admin";
 import type { PrintQuoteSnapshot } from "@/types/print-quote";
+import { cartProductTitle } from "@/lib/cart-product-details";
 
 type CreateOrderBody = {
   items: Array<{
@@ -15,6 +16,8 @@ type CreateOrderBody = {
     sku?: string | null;
     variantName?: string | null;
     productName?: string | null;
+    productSubtitle?: string | null;
+    categoryName?: string | null;
     imageUrl?: string | null;
     printQuote?: PrintQuoteSnapshot | null;
   }>;
@@ -93,6 +96,8 @@ type OrderItemPayload = {
     skuSnapshot: string;
     variantNameSnapshot: string;
     productNameSnapshot: string;
+    productSubtitleSnapshot: string;
+    categoryNameSnapshot: string;
     imageUrlSnapshot: string;
   };
 };
@@ -234,16 +239,25 @@ export async function POST(req: Request) {
         } as PrintQuoteSnapshot;
         item.unitPrice = modelPrice + postProcessPrice;
         item.variantId = -1; item.variantName = "Imprime";
-        item.productName = "Impresion personalizada"; item.imageUrl = "/cotiza/miniatura.png"; item.sku = null;
+        item.productName = "Impresion personalizada"; item.productSubtitle = ""; item.categoryName = ""; item.imageUrl = "/cotiza/miniatura.png"; item.sku = null;
       } else {
         if (!Number.isSafeInteger(item.variantId) || item.variantId <= 0) throw new HttpError(400, "Variante invalida.");
         const quantity = (quantities.get(item.variantId) || 0) + item.qty;
         quantities.set(item.variantId, quantity);
-        const result = await strapiAdminFetch<{data:Array<{id:number;price:number;active:boolean;stock:number|null;sku:string;variantName:string;product?:{productName:string}}>}>(`/api/variants?filters[id][$eq]=${item.variantId}&status=published&fields[0]=price&fields[1]=active&fields[2]=stock&fields[3]=sku&fields[4]=variantName&populate[product][fields][0]=productName`);
+        const params = new URLSearchParams({
+          "filters[id][$eq]": String(item.variantId), status: "published",
+          "fields[0]": "price", "fields[1]": "active", "fields[2]": "stock",
+          "fields[3]": "sku", "fields[4]": "variantName",
+          "populate[product][fields][0]": "productName",
+          "populate[product][fields][1]": "productName2",
+          "populate[product][populate][category][fields][0]": "categoryName",
+        });
+        const result = await strapiAdminFetch<{data:Array<{id:number;price:number;active:boolean;stock:number|null;sku:string;variantName:string;product?:{productName:string;productName2?:string|null;category?:{categoryName?:string|null}|null}|null} >}>(`/api/variants?${params}`);
         const variant = result.data?.[0];
         if (!variant || !variant.active || !Number.isFinite(Number(variant.price)) || Number(variant.price) <= 0 || (variant.stock !== null && Number(variant.stock) < quantity)) throw new HttpError(409, "Producto no disponible.");
         item.unitPrice = Math.round(Number(variant.price));
         item.variantName = variant.variantName; item.productName = variant.product?.productName || variant.variantName;
+        item.productSubtitle = variant.product?.productName2 ?? ""; item.categoryName = variant.product?.category?.categoryName ?? "";
         item.sku = variant.sku; item.imageUrl = "";
       }
       trustedSubtotal += item.unitPrice * item.qty;
@@ -321,8 +335,9 @@ export async function POST(req: Request) {
       const variantName = (it.variantName ?? "").trim();
       const variantId = Number(it.variantId);
 
-      const friendlyOrderItemName = variantName
-        ? `${variantName} x${qty}`
+      const itemName = it.printQuote ? variantName : cartProductTitle(it.productName, variantName);
+      const friendlyOrderItemName = itemName
+        ? `${itemName} x${qty}`
         : `Item ${commerceOrder}-${i + 1} x${qty}`;
 
       const itemPayload: OrderItemPayload = {
@@ -335,6 +350,8 @@ export async function POST(req: Request) {
           skuSnapshot: it.sku ?? "",
           variantNameSnapshot: variantName,
           productNameSnapshot: it.productName ?? "",
+          productSubtitleSnapshot: it.productSubtitle ?? "",
+          categoryNameSnapshot: it.categoryName ?? "",
           imageUrlSnapshot: it.imageUrl ?? "",
         },
       };

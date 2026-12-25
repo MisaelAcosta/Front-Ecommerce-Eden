@@ -25,6 +25,7 @@ import { motion } from "motion/react";
 import { fadeUp } from "@/lib/fade-up";
 import { HomeProductsSkeleton } from "@/components/home-skeleton";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
+import { productCategoryName } from "@/lib/cart-product-details";
 
 type ProductImage = {
   url?: string | null;
@@ -54,6 +55,7 @@ type PromotionStrapiItem = {
 type ProductAttrs = {
   productName?: string | null;
   productName2?: string | null;
+  category?: unknown;
   variant?: string | null;
   slug?: string | null;
   price?: number | string | null;
@@ -74,6 +76,8 @@ export type FeaturedProductCardData = {
   id: number;
   displayName: string;
   secondaryName: string;
+  productSubtitle?: string | null;
+  categoryName?: string | null;
   productSlug: string;
   basePrice: number;
   finalPrice: number;
@@ -210,6 +214,8 @@ export function buildFeaturedProductCardData(product: ProductType): FeaturedProd
     id: raw.id,
     displayName,
     secondaryName,
+    productSubtitle: attrs.productName2 ?? null,
+    categoryName: productCategoryName(attrs.category),
     productSlug,
     basePrice,
     finalPrice,
@@ -244,6 +250,9 @@ export function QuickAddToCart({ product, className }: { product: FeaturedProduc
       productSlug: product.productSlug,
       variantId: variant.id,
       variantName: variant.variantName,
+      productName: product.displayName,
+      productSubtitle: product.productSubtitle,
+      categoryName: product.categoryName,
       imageUrl: toAbsUrl(image?.url) ?? product.image1 ?? "/no-image.png",
       sku: variant.sku ?? null,
       unitPrice: promotion ? applyPromo(basePrice, promotion) : basePrice,
@@ -386,20 +395,19 @@ export function FeaturedProductCard({
     >
       <Card
         className={`
-          group relative ${grid ? "aspect-[5/6] sm:aspect-square" : "my-4 aspect-square"} w-full overflow-hidden
+          group relative ${grid ? "aspect-[20/27] sm:aspect-square" : "my-4 aspect-square"} w-full overflow-hidden
           rounded-[5px] border-none bg-[#eeeeee] p-0 shadow-none
         `}
       >
         {hasDiscount && (
           <div
-            className="
-              absolute left-4 top-4 z-10
-              rounded-full px-3 py-1
-              text-[11px] font-black tracking-wide
-              bg-green-500 text-white
-            "
+            className={`absolute left-4 top-4 z-10 px-3 py-1 ${
+              grid
+                ? "rounded-[5px] bg-[#1b2c1c] text-xs font-semibold tracking-[-0.07em] text-[#adfe00]"
+                : "rounded-full bg-green-500 text-[11px] font-black tracking-wide text-white"
+            }`}
           >
-            OFERTA
+            {grid ? "Oferta" : "OFERTA"}
           </div>
         )}
 

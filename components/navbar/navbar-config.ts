@@ -42,17 +42,6 @@ export function isNavItemCurrent(pathname: string, item: NavbarItem) {
   return item.matches(pathname);
 }
 
-export function getVisibleMobileNavItems(pathname: string) {
-  const availableItems = PRIMARY_NAV_ITEMS.filter((item) => !item.hidden);
-  const currentItem = availableItems.find((item) =>
-    isNavItemCurrent(pathname, item)
-  );
-
-  // En rutas auxiliares (Favoritos, Checkout, Perfil), el logo ya permite volver
-  // al inicio. Asi el overlay conserva tres enlaces y no se desborda en movil.
-  if (!currentItem) {
-    return availableItems.filter((item) => item.href !== "/");
-  }
-
-  return availableItems.filter((item) => item.href !== currentItem.href);
+export function getVisibleMobileNavItems() {
+  return PRIMARY_NAV_ITEMS.filter((item) => !item.hidden);
 }

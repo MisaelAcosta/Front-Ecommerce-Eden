@@ -1,13 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { CartRecommendations } from "./cart-recommendations";
 import { useCart } from "@/hooks/use-cart";
 import { formatPrice } from "@/lib/formatPrice";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { SummarySkeleton } from "./summary-skeleton";
+import { useCartProductDetails } from "@/hooks/use-cart-product-details";
+import { cartProductTitle } from "@/lib/cart-product-details";
 import {
   Sheet,
   SheetContent,
@@ -50,28 +52,7 @@ function CartSummaryContent({
   onContinue: () => void;
 }) {
   const { items, removeItem, incQty, decQty } = useCart();
-  const [productNames, setProductNames] = useState<Record<string, string | null>>({});
-  const productSlugs = useMemo(() => [...new Set(items.filter((item) => item.kind === "product").map((item) => item.productSlug))].join("|"), [items]);
-  useEffect(() => {
-    if (!productSlugs) return;
-    const controller = new AbortController();
-    const slugs = productSlugs.split("|");
-    void Promise.all(slugs.map(async (slug) => {
-      try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products?filters[slug][$eq]=${encodeURIComponent(slug)}`, { signal: controller.signal });
-        if (!response.ok) return [slug, null] as const;
-        const json = await response.json();
-        const product = json.data?.[0];
-        const name = product?.attributes?.productName ?? product?.productName;
-        return [slug, typeof name === "string" ? name : null] as const;
-      } catch {
-        return [slug, null] as const;
-      }
-    })).then((entries) => {
-      if (!controller.signal.aborted) setProductNames((previous) => ({ ...previous, ...Object.fromEntries(entries) }));
-    });
-    return () => controller.abort();
-  }, [mode, productSlugs]);
+  const productDetails = useCartProductDetails(items);
   const subtotal = useMemo(
     () => items.reduce((acc, item) => acc + item.unitPrice * item.qty, 0),
     [items]
@@ -91,12 +72,11 @@ function CartSummaryContent({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 pt-1 text-sm leading-snug">
-                      {item.kind === "product" && productNames[item.productSlug] === undefined ? <ProductNameSkeleton /> : (
-                        <p className="break-words text-[#7d7d7d]">{item.kind === "product" ? productNames[item.productSlug] ?? item.variantName : item.variantName}</p>
+                      {item.kind === "product" && !item.productName && productDetails[item.productSlug] === undefined ? <ProductNameSkeleton /> : (
+                        <p className="break-words text-[#7d7d7d]">{item.kind === "product" ? cartProductTitle(item.productName ?? productDetails[item.productSlug]?.productName, item.variantName) : item.variantName}</p>
                       )}
-                      {item.kind === "product" && productNames[item.productSlug] && item.variantName.toLocaleLowerCase("es") !== productNames[item.productSlug]?.toLocaleLowerCase("es") && (
-                        <p className="break-words text-[#7d7d7d]">{item.variantName}</p>
-                      )}
+                      {item.kind === "product" && (item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle) && <p className="break-words text-[#7d7d7d]">{item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle}</p>}
+                      {item.kind === "product" && (item.categoryName ?? productDetails[item.productSlug]?.categoryName) && <p className="break-words text-[#7d7d7d]">Categoría: {item.categoryName ?? productDetails[item.productSlug]?.categoryName}</p>}
                       <p className="mt-1 font-medium text-black tabular-nums">{formatSummaryPrice(item.unitPrice * item.qty)}</p>
                     </div>
                     <button type="button" onClick={() => removeItem(item.id)} aria-label={`Eliminar ${item.variantName}`} className="-mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black/60 focus-visible:outline-2 focus-visible:outline-black"><X size={15} /></button>
@@ -148,12 +128,14 @@ function CartSummaryContent({
                 <div className="flex min-w-0 flex-1 flex-col justify-between">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 text-[15px] leading-snug">
-                      {item.kind === "product" && productNames[item.productSlug] === undefined ? <ProductNameSkeleton /> : (
-                        <p className="break-words">{item.kind === "product" ? productNames[item.productSlug] ?? item.variantName : "Impresión 3D"}</p>
+                      {item.kind === "product" && !item.productName && productDetails[item.productSlug] === undefined ? <ProductNameSkeleton /> : (
+                        <p className="break-words">{item.kind === "product" ? cartProductTitle(item.productName ?? productDetails[item.productSlug]?.productName, item.variantName) : "Impresión 3D"}</p>
                       )}
-                      {(item.kind !== "product" || (productNames[item.productSlug] && item.variantName.toLocaleLowerCase("es") !== productNames[item.productSlug]?.toLocaleLowerCase("es"))) && (
+                      {item.kind !== "product" && (
                         <p className="break-words text-[#878787]">{item.variantName}</p>
                       )}
+                      {item.kind === "product" && (item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle) && <p className="break-words text-[#878787]">{item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle}</p>}
+                      {item.kind === "product" && (item.categoryName ?? productDetails[item.productSlug]?.categoryName) && <p className="break-words text-[#878787]">Categoría: {item.categoryName ?? productDetails[item.productSlug]?.categoryName}</p>}
                     </div>
                     <button type="button" onClick={() => removeItem(item.id)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-black/5" aria-label={`Eliminar ${item.variantName}`}>
                       <X size={15} />

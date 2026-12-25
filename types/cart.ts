@@ -24,6 +24,9 @@ type CartLineBase = {
 
 export type ProductCartLine = CartLineBase & {
   kind: "product";
+  productName?: string | null;
+  productSubtitle?: string | null;
+  categoryName?: string | null;
 };
 
 export type PrintQuoteCartLine = CartLineBase & {

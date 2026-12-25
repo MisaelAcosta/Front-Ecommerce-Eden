@@ -234,6 +234,9 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
 
       variantId: currentVariant.id,
       variantName: currentVariant.variantName,
+      productName: product.productName,
+      productSubtitle: product.productName2,
+      categoryName: product.category?.categoryName ?? null,
 
       imageUrl,
       sku: currentVariant.sku ?? null,

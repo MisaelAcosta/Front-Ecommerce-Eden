@@ -159,6 +159,7 @@ export function CartRecommendations({ items }: {
                 <button type="button" onClick={() => addItem({
                   kind: "product", productId: product.id, productSlug: data.slug,
                   variantId: variant.id, variantName: variant.variantName,
+                  productName: data.productName, productSubtitle: data.productName2, categoryName: data.category?.categoryName ?? null,
                   imageUrl: src, sku: variant.sku ?? null, unitPrice: price, qty: 1,
                 })} className="flex h-[35px] shrink-0 cursor-pointer items-center gap-1 rounded-[3px] border border-black bg-transparent px-3 text-[12px] hover:bg-black hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
                   <Plus size={12} /> Agregar

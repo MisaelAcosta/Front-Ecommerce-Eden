@@ -1,7 +1,7 @@
 "use client";
 
 import { useGetTempProducts } from "@/api/useGetTempProducts";
-import { QuickAddToCart, type FeaturedProductCardData } from "@/components/featured-products";
+import { buildFeaturedProductCardData, QuickAddToCart, type FeaturedProductCardData } from "@/components/featured-products";
 import { HomePromotionsSkeleton } from "@/components/home-skeleton";
 import { Skeleton as LoadingSkeleton } from "@/components/skeleton";
 import type { ResponseType } from "@/types/response";
@@ -170,6 +170,7 @@ function buildTempProductCardData(product: ProductType): TempProductCardData {
   const image2 = toAbsUrl(imagesArray[0]?.url ?? null);
   const displayName = attrs.productName ?? "Producto sin nombre";
   const secondaryName = attrs.productName2 ?? attrs.variant ?? "";
+  const cartDetails = buildFeaturedProductCardData(product);
   const productSlug = attrs.slug ?? "";
   const basePrice = Number(attrs.price ?? 0);
   const promos = normalizePromotions(attrs.promotions);
@@ -182,6 +183,8 @@ function buildTempProductCardData(product: ProductType): TempProductCardData {
     id: raw.id,
     displayName,
     secondaryName,
+    productSubtitle: cartDetails.productSubtitle,
+    categoryName: cartDetails.categoryName,
     productSlug,
     basePrice,
     finalPrice,

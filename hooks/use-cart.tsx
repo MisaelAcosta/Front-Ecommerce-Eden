@@ -85,6 +85,11 @@ export const useCart = create(
               ? { ...line, id, qty: 1 }
               : {
                   ...existing,
+                  ...(line.kind === "product" && existing.kind === "product" ? {
+                    productName: line.productName ?? existing.productName,
+                    productSubtitle: line.productSubtitle ?? existing.productSubtitle,
+                    categoryName: line.categoryName ?? existing.categoryName,
+                  } : {}),
                   qty: existing.qty + line.qty,
                 };
 

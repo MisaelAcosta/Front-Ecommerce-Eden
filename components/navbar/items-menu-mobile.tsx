@@ -6,7 +6,7 @@ import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { LoginDialog } from "@/components/auth/login-dialog";
-import { getVisibleMobileNavItems } from "@/components/navbar/navbar-config";
+import { getVisibleMobileNavItems, isNavItemCurrent } from "@/components/navbar/navbar-config";
 import { ProfileSheet } from "@/components/profile/profile-sheet";
 import type {
   CurrentUser,
@@ -146,7 +146,8 @@ export default function ItemsMenuMobile({ scrolled, onLogout }: ItemsMenuMobileP
   }, [isOpen]);
 
   const closeMenu = () => setIsOpen(false);
-  const visibleNavItems = getVisibleMobileNavItems(pathname);
+  const visibleNavItems = getVisibleMobileNavItems();
+  const hasCurrentItem = visibleNavItems.some((item) => isNavItemCurrent(pathname, item));
 
   const handleToggle = () => {
     const next = !isOpen;
@@ -162,7 +163,7 @@ export default function ItemsMenuMobile({ scrolled, onLogout }: ItemsMenuMobileP
       {isOpen && (
         <motion.div
           key="overlay"
-          className="fixed inset-0 z-[3000] isolate bg-[#1B2C1C] tracking-[-0.07em]"
+          className="fixed inset-0 z-[3000] isolate bg-black tracking-[-0.07em]"
           variants={overlayVariants(originPx)}
           initial="initial"
           animate="animate"
@@ -178,7 +179,7 @@ export default function ItemsMenuMobile({ scrolled, onLogout }: ItemsMenuMobileP
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.35, ease: "easeInOut" }}
-              className="absolute top-4 left-0 right-0 flex items-center 
+              className="absolute top-4 left-0 right-0 flex items-center
               justify-between px-5 pt-5"
             >
               <motion.button
@@ -195,26 +196,26 @@ export default function ItemsMenuMobile({ scrolled, onLogout }: ItemsMenuMobileP
             </motion.div>
 
             <motion.div
-              className="flex h-full w-full flex-col px-5 pt-24 pb-8"
+              className="flex h-full w-full flex-col overflow-y-auto px-5 pt-24 pb-8"
               variants={listVariants}
               initial="hidden"
               animate="show"
             >
-              {/* Navegacion principal mobile: ocultamos la seccion actual para evitar redundancia. */}
+              {/* Conservamos todas las secciones visibles y destacamos la ruta actual. */}
               <div className="flex-1">
-                <motion.div variants={itemVariants} className="space-y-15">
+                <motion.div variants={itemVariants} className="space-y-10">
                   {visibleNavItems.map((item, index) => (
                     <div
                       key={item.href}
                       className={index === 0 ? "relative pt-10" : "relative"}
                     >
-                      <span className="absolute -top-4 right-0 text-xs font-semibold 
-                      text-[#ADFE00]">
+                      <span className={`absolute -top-4 right-0 text-xs font-semibold text-[#ADFE00] ${hasCurrentItem && !isNavItemCurrent(pathname, item) ? "opacity-50" : ""}`}>
                         {item.mobileNumber}
                       </span>
                       <TransitionLink
                         href={item.href}
-                        className="block text-[clamp(2.5rem,10vw,4.5rem)] font-semibold leading-none tracking-[-0.07em] text-white"
+                        aria-current={isNavItemCurrent(pathname, item) ? "page" : undefined}
+                        className={`block text-[clamp(3rem,10vw,4.5rem)] font-semibold leading-none tracking-[-0.07em] ${hasCurrentItem && !isNavItemCurrent(pathname, item) ? "text-white/50" : "text-white"}`}
                         onClick={closeMenu}
                       >
                         {item.label}
@@ -227,7 +228,7 @@ export default function ItemsMenuMobile({ scrolled, onLogout }: ItemsMenuMobileP
                       <span role="status" className="block text-3xl font-semibold text-white/50">Cargando...</span>
                     ) : user ? (
                       <button
-                        className="block text-[clamp(2.5rem,10vw,4.5rem)] font-semibold leading-none tracking-[-0.07em] text-white"
+                        className={`block text-[clamp(2.5rem,10vw,4.5rem)] font-semibold leading-none tracking-[-0.07em] ${hasCurrentItem ? "text-white/50" : "text-white"}`}
                         type="button"
                         onClick={() => {
                           closeMenu();
@@ -239,7 +240,7 @@ export default function ItemsMenuMobile({ scrolled, onLogout }: ItemsMenuMobileP
                     ) : (
                       <LoginDialog>
                         <button
-                          className="block text-[clamp(2.5rem,10vw,4.5rem)] font-semibold leading-none tracking-[-0.07em] text-white"
+                          className={`block text-[clamp(2.5rem,10vw,4.5rem)] font-semibold leading-none tracking-[-0.07em] ${hasCurrentItem ? "text-white/50" : "text-white"}`}
                           type="button"
                           onClick={closeMenu}
                         >

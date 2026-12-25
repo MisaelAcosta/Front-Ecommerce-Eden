@@ -77,21 +77,27 @@ test("order access cannot cross order identifiers or use a forged cookie",async(
 test("order creation ignores browser totals and prices, validates quantity and issues a scoped cookie",async()=>{
  const writes=[];
  const mockFetch=async(p,init)=>{
-  if(p.startsWith("/api/variants?"))return {data:[{id:1,active:true,price:1000,stock:5,variantName:"Trusted",sku:"SKU",product:{productName:"Product"}}]};
+   if(p.startsWith("/api/variants?"))return {data:[{id:1,active:true,price:1000,stock:5,variantName:"Rojo",sku:"SKU",product:{productName:"Bolter",productName2:"Warhammer",category:{categoryName:"Geek"}}}]};
   writes.push({p,body:JSON.parse(init.body)});
   return {data:p==="/api/orders"?{id:1,documentId:"doc1"}:{id:2,documentId:"item1"}};
  };
  const route=load("app/api/orders/create/route.ts",{
-  "@/lib/security":security,"@/lib/strapi-admin":{strapiAdminFetch:mockFetch},
+   "@/lib/security":security,"@/lib/strapi-admin":{strapiAdminFetch:mockFetch},
+   "@/lib/cart-product-details":load("lib/cart-product-details.ts"),
   "@/lib/shipping":load("lib/shipping.ts"),
   "next/headers":{cookies:async()=>({get:()=>undefined,set:(k,v)=>jar.set(k,v)})},
   "next/server":{NextResponse:Response},
  });
- const body={items:[{variantId:1,qty:2,unitPrice:1}],step02:{name:"Test",email:"test@example.com",rutBody:"12345678",rutDv:"9",phoneRest:"12345678"},step03:{region:"RM",comuna:"Santiago",calle:"Calle",numero:"1"},subtotal:2,shippingCost:0,total:2};
+  const body={items:[{variantId:1,qty:2,unitPrice:1,productName:"Manipulado",productSubtitle:"Manipulado",categoryName:"Manipulado",variantName:"Manipulado"}],step02:{name:"Test",email:"test@example.com",rutBody:"12345678",rutDv:"9",phoneRest:"12345678"},step03:{region:"RM",comuna:"Santiago",calle:"Calle",numero:"1"},subtotal:2,shippingCost:0,total:2};
  const req=value=>new Request("https://eden.test/api/orders/create",{method:"POST",headers:{origin:"https://eden.test","content-type":"application/json"},body:JSON.stringify(value)});
  const response=await route.POST(req(body));assert.equal(response.status,200);
  assert.equal(writes[0].body.data.subtotal,2000);assert.equal(writes[0].body.data.shippingCost,2990);assert.equal(writes[0].body.data.total,4990);
- assert.equal(writes[1].body.data.unitPrice,1000);
+  assert.equal(writes[1].body.data.unitPrice,1000);
+  assert.equal(writes[1].body.data.productNameSnapshot,"Bolter");
+  assert.equal(writes[1].body.data.variantNameSnapshot,"Rojo");
+  assert.equal(writes[1].body.data.productSubtitleSnapshot,"Warhammer");
+  assert.equal(writes[1].body.data.categoryNameSnapshot,"Geek");
+  assert.equal(writes[1].body.data.orderItemName,"Bolter — Rojo x2");
  assert.equal(security.verifyReceipt("checkout",jar.get("eden_checkout")).documentId,"doc1");
  assert.equal((await route.POST(req({...body,items:[{variantId:1,qty:-1}]}))).status,400);
  assert.equal((await route.POST(req({...body,items:[{variantId:1,qty:6}]}))).status,409);
@@ -107,6 +113,15 @@ test("backend blocks direct private APIs, mail, query oracles, noncanonical path
  let reached=false;await middleware(ctx("/api/products"),async()=>{reached=true;});assert.equal(reached,true);
  reached=false;const trusted=ctx("/api/orders");trusted.get=k=>k==="x-eden-internal"?process.env.EDEN_INTERNAL_SECRET:"";
  await middleware(trusted,async()=>{reached=true;});assert.equal(reached,true);
+});
+test("cart product identity handles missing data and avoids duplicate names",()=>{
+ const {cartProductTitle,productCategoryName}=load("lib/cart-product-details.ts");
+ assert.equal(cartProductTitle("Bolter","Rojo"),"Bolter — Rojo");
+ assert.equal(cartProductTitle("Bolter","Bolter rojo"),"Bolter rojo");
+ assert.equal(cartProductTitle("Bolter","bolter"),"Bolter");
+ assert.equal(cartProductTitle(null,"Rojo"),"Rojo");
+ assert.equal(productCategoryName({data:{attributes:{categoryName:"Geek"}}}),"Geek");
+ assert.equal(productCategoryName(null),null);
 });
 test("registration requires consent, preserves phone and subscribes only after confirmation",async()=>{
  const middleware=load(backendFile).default();

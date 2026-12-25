@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { strapiAdminFetch } from "@/lib/strapi-admin";
+import { cartProductTitle } from "@/lib/cart-product-details";
 
 const STRAPI_URL = process.env.STRAPI_URL ?? process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:1338";
 
@@ -24,6 +25,8 @@ type StrapiOrderItem = {
   orderItemName?: string | null;
   variantNameSnapshot?: string | null;
   productNameSnapshot?: string | null;
+  productSubtitleSnapshot?: string | null;
+  categoryNameSnapshot?: string | null;
 };
 
 type StrapiOrder = {
@@ -99,6 +102,8 @@ export async function GET() {
       "populate[order_items][fields][1]": "variantNameSnapshot",
       "populate[order_items][fields][2]": "productNameSnapshot",
       "populate[order_items][fields][3]": "qty",
+      "populate[order_items][fields][4]": "productSubtitleSnapshot",
+      "populate[order_items][fields][5]": "categoryNameSnapshot",
     });
 
     const response = await strapiAdminFetch<StrapiListResponse<StrapiOrder>>(
@@ -118,11 +123,11 @@ export async function GET() {
 
     const orders = Array.from(uniqueOrders.values()).map((order) => {
       const items = unwrapRelationList(order.order_items).map((item) => ({
-        name:
-          item.variantNameSnapshot ||
-          item.productNameSnapshot ||
-          item.orderItemName ||
-          "Articulo",
+        name: [
+          cartProductTitle(item.productNameSnapshot, item.variantNameSnapshot || "") || item.orderItemName || "Articulo",
+          item.productSubtitleSnapshot,
+          item.categoryNameSnapshot && `Categoría: ${item.categoryNameSnapshot}`,
+        ].filter(Boolean).join(" · "),
         qty: Number(item.qty || 1),
       }));
 
