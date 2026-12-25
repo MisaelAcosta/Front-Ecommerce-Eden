@@ -61,8 +61,8 @@ function CartSummaryContent({
   if (mode === "mobile") {
     return (
       <div className="flex min-h-0 flex-col bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-6 text-black tracking-[-0.07em] sm:px-8">
-        <DrawerTitle className="pr-10 text-xl font-medium text-black">Resumen</DrawerTitle>
-        <div className="mt-5 max-h-[min(32vh,260px)] overflow-y-auto">
+        <DrawerTitle className="shrink-0 pr-10 text-xl font-medium text-black">Resumen</DrawerTitle>
+        <div data-lenis-prevent className="mt-5 min-h-0 max-h-[min(32vh,260px)] overflow-y-auto overscroll-contain">
           {items.length === 0 ? (
             <p className="py-4 text-sm text-black/55">No hay productos en el carrito.</p>
           ) : (
@@ -91,11 +91,11 @@ function CartSummaryContent({
             ))
           )}
         </div>
-        <div className="mt-5 flex items-center justify-between border-t border-black/25 pt-3 text-sm font-medium">
+        <div className="mt-5 flex shrink-0 items-center justify-between border-t border-black/25 pt-3 text-sm font-medium">
           <p>Subtotal</p>
           <p className="tabular-nums">{formatSummaryPrice(subtotal)}</p>
         </div>
-        <button type="button" onClick={onContinue} disabled={items.length === 0} className="mt-5 min-h-14 w-full cursor-pointer rounded-[5px] bg-black px-4 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-45">
+        <button type="button" onClick={onContinue} disabled={items.length === 0} className="mt-5 min-h-14 w-full shrink-0 cursor-pointer rounded-[5px] bg-black px-4 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-45">
           Continuar
         </button>
       </div>
@@ -254,7 +254,7 @@ export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
       <div className="lg:hidden">
         <Drawer open={mobileOpen} onOpenChange={setMobileOpen} direction="bottom">
           <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-          <DrawerContent aria-describedby={undefined} className="max-h-[86vh] overflow-y-auto rounded-t-[10px] border-t-0 bg-white p-0 text-black [&>div:first-child]:hidden">
+          <DrawerContent aria-describedby={undefined} className="max-h-[86vh] overflow-hidden rounded-t-[10px] border-t-0 bg-white p-0 text-black [&>div:first-child]:hidden">
             <DrawerClose className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#eeeeee] text-black transition-colors hover:bg-[#dddddd]">
               <X size={22} />
               <span className="sr-only">Cerrar resumen</span>

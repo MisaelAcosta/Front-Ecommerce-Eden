@@ -281,7 +281,7 @@ const Navbar = () => {
           <div
             className="
               grid
-              grid-cols-[auto_1fr_auto]
+              grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]
               items-center
               gap-3
               rounded-[10px]
