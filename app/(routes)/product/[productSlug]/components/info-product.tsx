@@ -204,14 +204,14 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
   // Valida variante, calcula imagen/precio actual y agrega una linea de carrito con la cantidad elegida.
   const handleAddToCart = () => {
     if (variants.length > 0 && !currentVariant) {
-      toast.error("Selecciona una variante primero.", {
+      toast.error("Selecciona una opción primero.", {
         position: "top-center",
       });
       return;
     }
 
     if (!currentVariant) {
-      toast.error("Este producto no tiene variantes configuradas.", {
+      toast.error("Este producto no tiene opciones disponibles.", {
         position: "top-center",
       });
       return;
@@ -456,7 +456,7 @@ const InfoProduct = ({ product, variantsData }: InfoProductProps) => {
 
           {variants.length > 0 && (
             <section className="mt-8">
-              <h2 className="text-lg font-medium sm:text-xl">Variante{currentVariant ? `: ${currentVariant.variantName}` : ""}</h2>
+              <h2 className="text-lg font-medium sm:text-xl">Opción{currentVariant ? `: ${currentVariant.variantName}` : ""}</h2>
               <div className="mt-3 flex flex-wrap gap-3">
                 {variants.map((variant) => {
                   const selected = currentVariant?.id === variant.id;

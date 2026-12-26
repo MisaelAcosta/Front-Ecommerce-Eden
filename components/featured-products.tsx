@@ -21,11 +21,10 @@ import { formatPrice } from "@/lib/formatPrice";
 import { LovedButton } from "./loved-button";
 import { toAbsUrl } from "@/lib/media";
 import Image from "next/image";
-import { motion } from "motion/react";
-import { fadeUp } from "@/lib/fade-up";
 import { HomeProductsSkeleton } from "@/components/home-skeleton";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { productCategoryName } from "@/lib/cart-product-details";
+import hoverStyles from "./product-card-hover.module.css";
 
 type ProductImage = {
   url?: string | null;
@@ -226,7 +225,7 @@ export function buildFeaturedProductCardData(product: ProductType): FeaturedProd
   };
 }
 
-export function QuickAddToCart({ product, className }: { product: FeaturedProductCardData; className?: string }) {
+export function QuickAddToCart({ product, className, circularHover = false }: { product: FeaturedProductCardData; className?: string; circularHover?: boolean }) {
   const [open, setOpen] = useState(false);
   const [variants, setVariants] = useState<VariantType[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -310,10 +309,10 @@ export function QuickAddToCart({ product, className }: { product: FeaturedProduc
             if (open) setOpen(false);
             else void handleOpen();
           }}
-          className={className ?? "absolute bottom-2 right-1 z-20 flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed sm:bottom-3 sm:right-2"}
+          className={`${className ?? "absolute bottom-2 right-1 z-20 flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed sm:bottom-3 sm:right-2"} ${circularHover ? hoverStyles.trigger : ""}`}
         >
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white">
-            <ShoppingCart size={18} strokeWidth={1.5} aria-hidden="true" className="text-black" />
+          <span className={`relative flex h-9 w-9 items-center justify-center rounded-full bg-white ${circularHover ? hoverStyles.surface : ""}`}>
+            <ShoppingCart size={18} strokeWidth={1.5} aria-hidden="true" className={`text-black ${circularHover ? hoverStyles.icon : ""}`} />
           </span>
         </button>
       </PopoverTrigger>
@@ -370,10 +369,12 @@ export function FeaturedProductCard({
   product,
   onOpenProduct,
   grid = false,
+  circularHover = false,
 }: {
   product: FeaturedProductCardData;
   onOpenProduct: (slug: string) => void;
   grid?: boolean;
+  circularHover?: boolean;
 }) {
   const Wrapper = grid ? "div" : CarouselItem;
   const {
@@ -385,7 +386,6 @@ export function FeaturedProductCard({
     finalPrice,
     hasDiscount,
     image1,
-    image2,
   } = product;
   // ANCHO MOVIL DEL RIEL: cambia `basis-[76%]` para agrandar o achicar cada tarjeta de Top Ventas.
   return (
@@ -396,7 +396,7 @@ export function FeaturedProductCard({
       <Card
         className={`
           group relative ${grid ? "aspect-[20/27] sm:aspect-square" : "my-4 aspect-square"} w-full overflow-hidden
-          rounded-[5px] border-none bg-[#eeeeee] p-0 shadow-none
+          rounded-[5px] border-none bg-[#ededed] p-0 shadow-none
         `}
       >
         {hasDiscount && (
@@ -422,6 +422,7 @@ export function FeaturedProductCard({
             <div className="absolute right-1 top-1 z-20 sm:right-2 sm:top-2">
               <LovedButton
                 variant="bookmark"
+                circularHover={circularHover}
                 product={{
                   id,
                   title: displayName,
@@ -439,26 +440,7 @@ export function FeaturedProductCard({
                 alt={displayName}
                 fill
                 unoptimized
-                className={`
-                  object-contain p-3 lg:p-5
-                  transition-opacity duration-700 ease-out
-                  opacity-100 ${image2 ? "group-hover:opacity-0" : ""}
-                `}
-              />
-            )}
-
-            {image2 && (
-              <Image
-                src={image2}
-                alt={displayName}
-                fill
-                unoptimized
-                className={`
-                  absolute inset-0
-                  object-contain p-3 lg:p-5
-                  transition-opacity duration-700 ease-out
-                  opacity-0 group-hover:opacity-100
-                `}
+                className="object-contain p-3 lg:p-5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.04]"
               />
             )}
 
@@ -483,7 +465,7 @@ export function FeaturedProductCard({
               </p>
             )}
             </div>
-            <QuickAddToCart product={product} />
+            <QuickAddToCart product={product} circularHover={circularHover} />
           </div>
         </CardContent>
       </Card>
@@ -508,12 +490,7 @@ const FeaturedProducts = () => {
   return (
     <section className="mx-auto max-w-[1350px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8 2xl:px-0">
       <div>
-        <motion.h3
-          variants={fadeUp}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.25 }}
-          custom={0}
+        <h3
           className="text-2xl font-semibold tracking-[-0.07em] text-[#030616]
           pl-2
           lg:pl-0
@@ -521,17 +498,11 @@ const FeaturedProducts = () => {
           sm:text-5xl sm:leading-[40px] sm:mb-4"
         >
           Top ventas
-        </motion.h3>
+        </h3>
 
       </div>
 
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        custom={0.2}
-      >
+      <div>
         {loading ? <HomeProductsSkeleton /> : (
           <Carousel>
             <CarouselContent className="ml-1 md:-ml-4">
@@ -540,6 +511,7 @@ const FeaturedProducts = () => {
                   key={product.id}
                   product={product}
                   onOpenProduct={handleOpenProduct}
+                  circularHover
                 />
               ))}
             </CarouselContent>
@@ -549,7 +521,7 @@ const FeaturedProducts = () => {
             <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
           </Carousel>
         )}
-      </motion.div>
+      </div>
     </section>
   );
 };

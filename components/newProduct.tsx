@@ -13,8 +13,6 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
-import { fadeUp } from "@/lib/fade-up";
-import { motion } from "motion/react";
 
 const NewProducts = () => {
   const { result, loading } = useGetNewProducts();
@@ -29,24 +27,13 @@ const NewProducts = () => {
 
   return (
     <section className="mx-auto max-w-[1350px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8 2xl:px-0">
-      <motion.h3
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.25 }}
-        custom={0}
+      <h3
         className="mb-2 pl-2 text-left text-2xl font-semibold tracking-[-0.07em] text-[#030616] sm:mb-4 sm:text-5xl sm:leading-[40px] lg:pl-0"
       >
         Nuevos productos
-      </motion.h3>
+      </h3>
 
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        custom={0.2}
-      >
+      <div>
         {loading ? <HomeProductsSkeleton /> : (
           <Carousel>
             <CarouselContent className="ml-1 md:-ml-4">
@@ -58,7 +45,7 @@ const NewProducts = () => {
             <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
           </Carousel>
         )}
-      </motion.div>
+      </div>
     </section>
   );
 };

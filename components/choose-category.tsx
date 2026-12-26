@@ -8,7 +8,6 @@ import { motion, useReducedMotion } from "motion/react";
 import { useGetCategories } from "@/api/useGetCategories";
 import type { CategoryType } from "@/types/category";
 import { toAbsUrl } from "@/lib/media";
-import { fadeUp } from "@/lib/fade-up";
 import { HomeCategoriesSkeleton } from "@/components/home-skeleton";
 
 const categoryVisuals = [
@@ -49,15 +48,11 @@ export default function ChooseCategory() {
 
   return (
     <section className="mx-auto max-w-[1350px] bg-white px-4 py-10 sm:px-6 sm:py-14 lg:px-8 2xl:px-0">
-      <motion.h3
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.25 }}
+      <h3
         className="mb-7 text-2xl font-semibold tracking-[-0.07em] text-[#030616] sm:mb-9 sm:text-5xl sm:leading-[40px]"
       >
         Categorías
-      </motion.h3>
+      </h3>
 
       {error && <p role="status" className="mb-4 text-sm text-red-600">No se pudieron cargar las categorías.</p>}
       {loading ? (
@@ -71,7 +66,7 @@ export default function ChooseCategory() {
               <motion.article
                 key={category.key}
                 layout={!reducedMotion}
-                transition={{ duration: reducedMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: reducedMotion ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
                 className={`relative min-w-0 overflow-hidden rounded-[10px] bg-zinc-200 ${active ? "h-[360px] md:h-full md:flex-[2.4]" : "h-24 md:h-full md:flex-1"}`}
               >
                 <Image
@@ -105,9 +100,9 @@ export default function ChooseCategory() {
                   <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3 text-white sm:bottom-6 sm:left-6 sm:right-6 lg:bottom-[29px] lg:left-[34px] lg:right-[34px]">
                     {category.description && <p className="max-w-[323px] text-sm leading-snug tracking-[-0.07em] sm:text-base lg:text-xl">{category.description}</p>}
                     {category.href && (
-                      <Link href={category.href} className="ml-auto flex shrink-0 items-center gap-3 text-base font-medium tracking-[-0.07em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-xl">
+                      <Link href={category.href} className="group/category-link ml-auto flex shrink-0 items-center gap-3 text-base font-medium tracking-[-0.07em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-xl">
                         Ver más
-                        <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-white text-black"><ArrowUpRight size={20} aria-hidden="true" /></span>
+                        <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-white text-black"><ArrowUpRight size={20} aria-hidden="true" className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/category-link:translate-x-0.5 motion-safe:group-hover/category-link:-translate-y-0.5" /></span>
                       </Link>
                     )}
                   </div>

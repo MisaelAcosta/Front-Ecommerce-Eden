@@ -107,7 +107,7 @@ export function SubscriptionForm({ variant }: SubscriptionFormProps) {
           ${
             isFooter
               ? "pb-3 text-white"
-              : "h-12 gap-2 rounded-full bg-[#ADFE00] px-5 text-black"
+              : "group/subscription h-12 gap-2 rounded-full bg-[#ADFE00] px-5 text-black"
           }`}
         aria-label="Suscribirme"
       >
@@ -116,7 +116,7 @@ export function SubscriptionForm({ variant }: SubscriptionFormProps) {
         ) : isFooter ? (
           "Enviar"
         ) : (
-          <><span>Suscribirme</span><ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" /></>
+          <><span>Suscribirme</span><ArrowRight className="h-4 w-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/subscription:translate-x-1" strokeWidth={1.5} aria-hidden="true" /></>
         )}
       </button>
       {!isFooter && (

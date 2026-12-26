@@ -295,17 +295,17 @@ const Block1 = () => {
             type="button"
             aria-label="Slide anterior"
             onClick={() => goToSlide(activeIndex - 1, -1)}
-            className="absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center text-white/80 transition-opacity hover:text-white md:flex"
+            className="group/hero-arrow absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center text-white/80 transition-colors hover:text-white md:flex"
           >
-            <ArrowLeft className="h-6 w-6" strokeWidth={1.5} />
+            <ArrowLeft className="h-6 w-6 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/hero-arrow:-translate-x-1" strokeWidth={1.5} />
           </button>
           <button
             type="button"
             aria-label="Siguiente slide"
             onClick={() => goToSlide(activeIndex + 1, 1)}
-            className="absolute right-4 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center text-white/80 transition-opacity hover:text-white md:flex"
+            className="group/hero-arrow absolute right-4 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center text-white/80 transition-colors hover:text-white md:flex"
           >
-            <ArrowRight className="h-6 w-6" strokeWidth={1.5} />
+            <ArrowRight className="h-6 w-6 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/hero-arrow:translate-x-1" strokeWidth={1.5} />
           </button>
 
           <div className="absolute bottom-5 left-5 right-5 z-20 flex gap-2 md:bottom-7 md:left-15 md:right-15">

@@ -10,8 +10,6 @@ import type { PromotionType } from "@/types/promotion";
 import { toAbsUrl } from "@/lib/media";
 import Image from "next/image";
 import type { ProductType } from "@/types/product";
-import { motion } from "motion/react";
-import { fadeUp } from "@/lib/fade-up";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 
 type ProductImage = {
@@ -217,7 +215,7 @@ function TempProductCard({
 
   return (
     <article key={id} className="group w-full">
-      <div className="relative aspect-[669/595] overflow-hidden rounded-[5px] lg:rounded-[10px] bg-neutral-100">
+      <div className="relative aspect-[669/595] overflow-hidden rounded-[5px] lg:rounded-[10px] bg-[#ededed]">
       <button
         type="button"
         className="
@@ -244,8 +242,7 @@ function TempProductCard({
             fill
             sizes="(min-width: 768px) 50vw, 100vw"
             unoptimized
-            className="object-cover transition-transform
-            duration-300 ease-out group-hover:scale-[1.02]"
+            className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.02]"
           />
         ) : (
           <span className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -314,16 +311,11 @@ const TempProducts = () => {
   return (
     <section className="mx-auto max-w-[1350px] px-5 py-10 sm:px-6 sm:py-14 lg:px-8 2xl:px-0">
       <div className="mb-7 flex flex-wrap items-end justify-between gap-3 sm:mb-9">
-        <motion.h3
-          variants={fadeUp}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.25 }}
-          custom={0}
+        <h3
           className="text-left text-2xl font-semibold tracking-[-0.07em] text-[#030616] sm:text-5xl sm:leading-[40px]"
         >
           Promociones
-        </motion.h3>
+        </h3>
         {loading ? <LoadingSkeleton aria-hidden="true" className="h-4 w-48 rounded-[2px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /> : (
           <>
             {formattedExpiryDates.length === 1 && <p className="text-sm tracking-[-0.07em] text-[#818181] sm:text-xl">Expira el {formattedExpiryDates[0]}</p>}
@@ -332,13 +324,7 @@ const TempProducts = () => {
         )}
       </div>
 
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        custom={0.2}
-      >
+      <div>
         {loading ? <HomePromotionsSkeleton /> : (
           <div className="grid gap-8 lg:gap-3 md:grid-cols-2">
             {tempProducts.map((product) => (
@@ -350,7 +336,7 @@ const TempProducts = () => {
             ))}
           </div>
         )}
-      </motion.div>
+      </div>
     </section>
   );
 };
