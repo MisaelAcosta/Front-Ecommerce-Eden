@@ -20,7 +20,7 @@ type CartState = {
   lastAddedItem: CartLine | null;
   clearLastAdded: () => void;
 
-  addItem: (line: CartLineInput) => void;
+  addItem: (line: CartLineInput, options?: { notify?: boolean }) => void;
   removeItem: (lineId: string) => void;
 
   incQty: (lineId: string) => void;
@@ -73,7 +73,7 @@ export const useCart = create(
 
       clearLastAdded: () => set({ lastAddedItem: null }),
 
-      addItem: (line) => {
+      addItem: (line, options) => {
         const id = makeLineId(line);
         const items = get().items;
 
@@ -98,7 +98,7 @@ export const useCart = create(
             lastAddedItem: updated,
           });
 
-          notifyCartItemAdded(updated, "updated");
+          if (options?.notify !== false) notifyCartItemAdded(updated, "updated");
           return;
         }
 
@@ -109,7 +109,7 @@ export const useCart = create(
           lastAddedItem: newItem,
         });
 
-        notifyCartItemAdded(newItem, "added");
+        if (options?.notify !== false) notifyCartItemAdded(newItem, "added");
       },
 
       removeItem: (lineId) =>

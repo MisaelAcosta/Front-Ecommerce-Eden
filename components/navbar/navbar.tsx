@@ -322,26 +322,10 @@ const Navbar = () => {
               </button>
             </div>
 
-            {/* ---- Columna derecha mobile: favoritos y carrito dentro de capsule ---- */}
+            {/* ---- Columna derecha mobile: carrito ---- */}
             <div className="flex items-center justify-end">
               <div className="inline-flex items-center gap-1 rounded-[10px]
               border border-black/40 bg-black/80 p-1">
-                <button
-                  type="button"
-                  aria-label="Ir a favoritos"
-                  className={cn(
-                    "cursor-pointer rounded-full p-2 transition-colors duration-300",
-                    isLovedPage
-                      ? "text-[#C0FF01]"
-                      : "text-white/80 hover:text-[#C0FF01]"
-                  )}
-                  onClick={handleGoLoved}
-                >
-                  <Bookmark strokeWidth={1.5} className={cn("h-5 w-5", isLovedPage && "fill-current")} />
-                </button>
-
-                <div className="h-4 w-px bg-white/15" />
-
                 <div
                   className="
                     rounded-full

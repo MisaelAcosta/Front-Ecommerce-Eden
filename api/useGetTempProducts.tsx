@@ -13,7 +13,7 @@ export function useGetTempProducts(slug: string) {
       try {
         const url = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products?filters[temp_category][slug][$eq]=${encodeURIComponent(
           slug
-        )}&populate=*`;
+        )}&populate[0]=images&populate[1]=promotions&populate[2]=category`;
 
         const res = await fetch(url);
         const json = await res.json();

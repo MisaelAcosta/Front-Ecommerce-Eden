@@ -2,9 +2,10 @@
 
 import { useGetFeaturedProducts } from "@/api/useGetFeaturedProducts";
 import { useEffect, useRef, useState } from "react";
-import { ShoppingCart, X } from "lucide-react";
+import { Check, ShoppingCart, X } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import * as Dialog from "@radix-ui/react-dialog";
+import Link from "next/link";
 import type { VariantType } from "@/types/variant";
 import {
   Carousel,
@@ -19,12 +20,19 @@ import type { PromotionType } from "@/types/promotion";
 import { Card, CardContent } from "./ui/card";
 import { formatPrice } from "@/lib/formatPrice";
 import { LovedButton } from "./loved-button";
-import { toAbsUrl } from "@/lib/media";
+import { canOptimizeCloudinaryImage, cloudinaryImageLoader, toAbsUrl } from "@/lib/media";
 import Image from "next/image";
 import { HomeProductsSkeleton } from "@/components/home-skeleton";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { productCategoryName } from "@/lib/cart-product-details";
 import hoverStyles from "./product-card-hover.module.css";
+import { setCircularHoverOrigin } from "./circular-hover-origin";
+import { useCircularTouchFeedback } from "./use-circular-touch-feedback";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
+import { ScrollCardReveal } from "@/components/animation_page/scroll-card-reveal";
+import { SymmetricWave } from "@/components/symmetric-wave";
+import { Skeleton } from "@/components/skeleton";
+import dialogStyles from "./quick-add-dialog.module.css";
 
 type ProductImage = {
   url?: string | null;
@@ -229,21 +237,32 @@ export function QuickAddToCart({ product, className, circularHover = false }: { 
   const [open, setOpen] = useState(false);
   const [variants, setVariants] = useState<VariantType[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [status, setStatus] = useState<"ready" | "error">("ready");
-  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<"loading-variants" | "ready" | "error" | "adding" | "success">("loading-variants");
   const requestRef = useRef<AbortController | null>(null);
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const addingRef = useRef(false);
   const addItem = useCart((state) => state.addItem);
+  const touchFeedback = useCircularTouchFeedback(circularHover);
 
-  useEffect(() => () => requestRef.current?.abort(), []);
+  useEffect(() => () => {
+    requestRef.current?.abort();
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    if (openTimerRef.current) clearTimeout(openTimerRef.current);
+  }, []);
 
   const addVariant = (variant: VariantType) => {
+    if (addingRef.current) return;
+    addingRef.current = true;
+    setStatus("adding");
     const basePrice = Number(variant.price ?? product.basePrice);
     const promotion =
       pickBestPromo(basePrice, variant.promotions) ??
       pickBestPromo(basePrice, product.promotions);
     const image = Array.isArray(variant.image) ? variant.image[0] : variant.image;
 
-    addItem({
+    try {
+      addItem({
       kind: "product",
       productId: product.id,
       productSlug: product.productSlug,
@@ -255,16 +274,24 @@ export function QuickAddToCart({ product, className, circularHover = false }: { 
       imageUrl: toAbsUrl(image?.url) ?? product.image1 ?? "/no-image.png",
       sku: variant.sku ?? null,
       unitPrice: promotion ? applyPromo(basePrice, promotion) : basePrice,
-      qty: 1,
-    });
-    setOpen(false);
+        qty: 1,
+      }, { notify: false });
+      // El carrito local ya se actualizó; dejamos visible brevemente la confirmación.
+      successTimerRef.current = setTimeout(() => {
+        setStatus("success");
+        addingRef.current = false;
+      }, 650);
+    } catch {
+      addingRef.current = false;
+      setStatus("error");
+    }
   };
 
-  const handleOpen = async () => {
-    if (loading) return;
+  const loadVariants = async () => {
+    requestRef.current?.abort();
     const controller = new AbortController();
     requestRef.current = controller;
-    setLoading(true);
+    setStatus("loading-variants");
     setSelectedId(null);
     try {
         const base = process.env.NEXT_PUBLIC_BACKEND_URL;
@@ -275,66 +302,99 @@ export function QuickAddToCart({ product, className, circularHover = false }: { 
         if (!Array.isArray(json.data)) throw new Error("Respuesta de variantes inválida");
         if (controller.signal.aborted) return;
         const available = json.data.filter((variant: VariantType) => variant.active);
-        if (available.length === 1) {
-          addVariant(available[0]);
-          return;
-        }
         setVariants(available);
+        if (available.length === 1) setSelectedId(available[0].id);
         setStatus("ready");
-        setOpen(true);
       } catch {
         if (!controller.signal.aborted) {
           setStatus("error");
-          setOpen(true);
         }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
       }
   };
 
   const selected = variants.find((variant) => variant.id === selectedId);
-  const handleAdd = () => {
-    if (selected) addVariant(selected);
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      setOpen(true);
+      void loadVariants();
+    } else {
+      requestRef.current?.abort();
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+      addingRef.current = false;
+      setOpen(false);
+    }
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+      <Dialog.Trigger asChild>
         <button
           type="button"
-          disabled={!product.productSlug || loading}
-          aria-label={loading ? `Cargando variantes de ${product.displayName}` : `Agregar ${product.displayName} al carrito`}
+          disabled={!product.productSlug}
+          onPointerEnter={circularHover ? (event) => { if (event.pointerType === "mouse") setCircularHoverOrigin(event); } : undefined}
+          onPointerDown={touchFeedback.onPointerDown}
+          onPointerCancel={touchFeedback.onPointerCancel}
+          aria-label={`Agregar ${product.displayName} al carrito`}
           onClick={(event) => {
-            event.preventDefault();
-            if (open) setOpen(false);
-            else void handleOpen();
+            event.stopPropagation();
+            const touched = touchFeedback.onClick(event);
+            if (touched && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              event.preventDefault();
+              if (openTimerRef.current) clearTimeout(openTimerRef.current);
+              openTimerRef.current = setTimeout(() => {
+                openTimerRef.current = null;
+                handleOpenChange(true);
+              }, 200);
+            }
           }}
           className={`${className ?? "absolute bottom-2 right-1 z-20 flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed sm:bottom-3 sm:right-2"} ${circularHover ? hoverStyles.trigger : ""}`}
         >
-          <span className={`relative flex h-9 w-9 items-center justify-center rounded-full bg-white ${circularHover ? hoverStyles.surface : ""}`}>
+          <span data-circular-surface={circularHover ? "" : undefined} className={`relative flex h-9 w-9 items-center justify-center rounded-full bg-white ${circularHover ? hoverStyles.surface : ""}`}>
             <ShoppingCart size={18} strokeWidth={1.5} aria-hidden="true" className={`text-black ${circularHover ? hoverStyles.icon : ""}`} />
           </span>
         </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        side="bottom"
-        sideOffset={8}
-        collisionPadding={12}
-        aria-label={`Selecciona una variante de ${product.displayName}`}
-        className="w-[320px] max-w-[calc(100vw-24px)] rounded-[5px] border border-[#818181] bg-white p-3 text-black shadow-md sm:p-[15px]"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-base leading-[21px] tracking-[-0.07em]">Selecciona el producto</p>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar selector de variantes" className="-mr-2 -mt-2 flex h-9 w-9 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-black">
-            <X size={18} />
-          </button>
-        </div>
-        {status === "error" && <p role="alert" className="mt-2 text-sm">No se pudieron cargar las variantes. Cierra y vuelve a intentarlo.</p>}
-        {status === "ready" && variants.length === 0 && <p className="mt-2 text-sm">Este producto no tiene variantes disponibles.</p>}
-        {status === "ready" && variants.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-end gap-3">
-            <div role="group" aria-label="Variantes disponibles" className="flex min-w-0 flex-1 flex-wrap gap-3">
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className={dialogStyles.overlay} />
+        <Dialog.Content className={`${dialogStyles.panel} p-5 text-[#030616] outline-none sm:p-6`} aria-describedby={undefined}>
+          <div className="flex items-start justify-between gap-4">
+            <Dialog.Title className="text-lg font-semibold">Agregar al carrito</Dialog.Title>
+            <Dialog.Close aria-label="Cerrar" className="-mr-2 -mt-2 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-black">
+              <X size={20} />
+            </Dialog.Close>
+          </div>
+
+          <div className="mt-4 flex items-center gap-4 border-b border-black/10 pb-5">
+            <div className="relative size-[72px] shrink-0 overflow-hidden rounded-[5px] bg-[#ededed]">
+              {product.image1 && <Image src={product.image1} alt="" fill unoptimized className="object-contain p-1" />}
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold leading-snug">{product.displayName}</p>
+              {product.productSubtitle && <p className="mt-1 text-sm text-black/60">{product.productSubtitle}</p>}
+              <p className="mt-1 text-sm font-medium tabular-nums">{formatPrice(selected ? applyPromo(Number(selected.price ?? product.basePrice), pickBestPromo(Number(selected.price ?? product.basePrice), selected.promotions) ?? pickBestPromo(Number(selected.price ?? product.basePrice), product.promotions)) : product.finalPrice)}</p>
+            </div>
+          </div>
+
+          {status === "loading-variants" && (
+            <div role="status" aria-label="Cargando opciones del producto">
+              <p aria-hidden="true" className="mt-5 text-sm font-medium">Selecciona una opción</p>
+              <div aria-hidden="true" className="mt-3 flex gap-3">
+                {[0, 1].map((item) => (
+                  <div key={item} className="flex w-16 flex-col items-center gap-1">
+                    <Skeleton className="size-14 rounded-[5px] bg-[#ededed] motion-reduce:!animate-none" />
+                    <Skeleton className="mt-0.5 h-3 w-12 rounded-sm bg-[#ededed] motion-reduce:!animate-none" />
+                  </div>
+                ))}
+              </div>
+              <Skeleton aria-hidden="true" className="mt-6 h-12 w-full rounded-full bg-[#ededed] motion-reduce:!animate-none" />
+            </div>
+          )}
+          {status === "error" && <div role="alert" className="py-5 text-sm"><p>No se pudo completar la solicitud. Inténtalo de nuevo.</p><button type="button" onClick={() => void loadVariants()} className="mt-3 min-h-11 cursor-pointer font-medium underline underline-offset-4">Reintentar</button></div>}
+          {status === "ready" && variants.length === 0 && <p role="status" className="py-6 text-sm text-black/65">Este producto no tiene opciones disponibles.</p>}
+          {(status === "ready" || status === "adding" || status === "success") && variants.length > 0 && (
+            <>
+            <p className="mt-5 text-sm font-medium">Selecciona una opción</p>
+            <div role="group" aria-label="Opciones disponibles" className="mt-3 flex flex-wrap gap-3">
               {variants.map((variant) => {
                 const image = Array.isArray(variant.image) ? variant.image[0] : variant.image;
                 const imageUrl = toAbsUrl(image?.url);
@@ -344,9 +404,10 @@ export function QuickAddToCart({ product, className, circularHover = false }: { 
                     type="button"
                     aria-pressed={selectedId === variant.id}
                     onClick={() => setSelectedId(variant.id)}
-                    className="flex w-12 flex-col items-center text-center text-[11px] leading-4 tracking-[-0.07em] focus-visible:outline-2 focus-visible:outline-black"
+                    disabled={status !== "ready"}
+                    className="flex w-16 cursor-pointer flex-col items-center gap-1 text-center text-xs leading-tight focus-visible:outline-2 focus-visible:outline-black disabled:cursor-default"
                   >
-                    <span className={`relative block h-[42px] w-10 overflow-hidden rounded-[5px] bg-[#d9d9d9] ${selectedId === variant.id ? "border border-black" : ""}`}>
+                    <span className={`relative block size-14 overflow-hidden rounded-[5px] bg-[#ededed] ${selectedId === variant.id ? "ring-2 ring-black ring-offset-2" : "border border-black/10"}`}>
                       {imageUrl && <Image src={imageUrl} alt="" fill unoptimized className="object-contain" />}
                     </span>
                     <span className="w-full break-words">{variant.variantName}</span>
@@ -354,13 +415,15 @@ export function QuickAddToCart({ product, className, circularHover = false }: { 
                 );
               })}
             </div>
-            <button type="button" onClick={handleAdd} disabled={!selected} className="ml-auto min-h-11 rounded-[5px] bg-black px-4 text-sm tracking-[-0.07em] text-white disabled:cursor-not-allowed disabled:opacity-40 sm:text-base">
-              Agregar
+            <button type="button" onClick={() => selected && addVariant(selected)} disabled={!selected || status !== "ready"} aria-live="polite" className={`mt-6 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#030616] px-5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed ${!selected ? "opacity-60" : ""}`}>
+              {status === "adding" ? <span className={dialogStyles.loader}><SymmetricWave className="text-sm" aria-label="Agregando al carrito" /></span> : status === "success" ? <><Check className="text-[#74df78]" size={20} strokeWidth={3} aria-hidden="true" /> Agregado al carrito</> : "Agregar al carrito"}
             </button>
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
+            {status === "success" && <Link href="/cart" className="mt-3 flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full border border-[#030616] text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Ver carrito</Link>}
+            </>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -369,12 +432,14 @@ export function FeaturedProductCard({
   product,
   onOpenProduct,
   grid = false,
-  circularHover = false,
+  circularHover = true,
+  clipReveal = false,
 }: {
   product: FeaturedProductCardData;
   onOpenProduct: (slug: string) => void;
   grid?: boolean;
   circularHover?: boolean;
+  clipReveal?: boolean;
 }) {
   const Wrapper = grid ? "div" : CarouselItem;
   const {
@@ -391,7 +456,8 @@ export function FeaturedProductCard({
   return (
     <Wrapper
       key={id}
-      className={grid ? "min-w-0 p-0" : "basis-[76%] sm:basis-1/3 lg:basis-1/4 px-1 md:px-3"}
+      data-reveal-grid-card={grid && clipReveal ? "" : undefined}
+      className={`${grid ? "min-w-0 p-0" : "basis-[76%] sm:basis-1/3 lg:basis-1/4 px-1 md:px-3"} ${clipReveal ? "overflow-hidden" : ""}`}
     >
       <Card
         className={`
@@ -439,7 +505,9 @@ export function FeaturedProductCard({
                 src={image1}
                 alt={displayName}
                 fill
-                unoptimized
+                loader={canOptimizeCloudinaryImage(image1) ? cloudinaryImageLoader : undefined}
+                unoptimized={!canOptimizeCloudinaryImage(image1)}
+                sizes={grid ? "(max-width: 639px) 50vw, (max-width: 1279px) 40vw, 25vw" : "(max-width: 639px) 76vw, (max-width: 1023px) 33vw, 25vw"}
                 className="object-contain p-3 lg:p-5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.04]"
               />
             )}
@@ -497,21 +565,21 @@ const FeaturedProducts = () => {
           text-left mb-2
           sm:text-5xl sm:leading-[40px] sm:mb-4"
         >
-          Top ventas
+          <ScrollTextReveal text="Top ventas" />
         </h3>
 
       </div>
 
       <div>
         {loading ? <HomeProductsSkeleton /> : (
-          <Carousel>
+          <ScrollCardReveal staggered><Carousel>
             <CarouselContent className="ml-1 md:-ml-4">
               {featuredProducts.map((product) => (
                 <FeaturedProductCard
                   key={product.id}
                   product={product}
                   onOpenProduct={handleOpenProduct}
-                  circularHover
+                  clipReveal
                 />
               ))}
             </CarouselContent>
@@ -519,7 +587,7 @@ const FeaturedProducts = () => {
             {/* CONTROLES DEL RIEL: sin borde ni fondo para no competir con las tarjetas. */}
             <CarouselPrevious className="border-0 bg-transparent shadow-none hover:bg-transparent" />
             <CarouselNext className="hidden border-0 bg-transparent shadow-none hover:bg-transparent sm:flex" />
-          </Carousel>
+          </Carousel></ScrollCardReveal>
         )}
       </div>
     </section>

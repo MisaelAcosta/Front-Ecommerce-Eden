@@ -65,7 +65,7 @@ export default function LovedGrid() {
               {product.imageUrl && <Image src={product.imageUrl} alt="" fill unoptimized sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw" className="object-contain p-3 lg:p-5" />}
             </button>
             <div className="absolute right-1 top-1 sm:right-2 sm:top-2">
-              <LovedButton product={product} variant="bookmark" />
+              <LovedButton product={product} variant="bookmark" circularHover />
             </div>
             <div className="pointer-events-none absolute bottom-3 left-3 right-3 text-sm leading-tight sm:bottom-4 sm:left-4 lg:text-base">
               <h2 className="truncate text-[#818181]">{product.title}</h2>

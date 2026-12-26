@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion: no-preference) {
+  .flicker {
+    display: inline-block;
+    animation: sign-flicker 5s linear infinite;
+  }
+}
+
+@keyframes sign-flicker {
+  0%, 76%, 80%, 84%, 100% { opacity: 1; }
+  78% { opacity: 0.45; }
+  82% { opacity: 0.65; }
+}

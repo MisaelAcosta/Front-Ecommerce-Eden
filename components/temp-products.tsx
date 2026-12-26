@@ -1,5 +1,9 @@
 "use client";
 
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
+import { ScrollCardReveal } from "@/components/animation_page/scroll-card-reveal";
+import signStyles from "./promotion-sign.module.css";
+
 import { useGetTempProducts } from "@/api/useGetTempProducts";
 import { buildFeaturedProductCardData, QuickAddToCart, type FeaturedProductCardData } from "@/components/featured-products";
 import { HomePromotionsSkeleton } from "@/components/home-skeleton";
@@ -7,7 +11,7 @@ import { Skeleton as LoadingSkeleton } from "@/components/skeleton";
 import type { ResponseType } from "@/types/response";
 import { formatPrice } from "@/lib/formatPrice";
 import type { PromotionType } from "@/types/promotion";
-import { toAbsUrl } from "@/lib/media";
+import { canOptimizeCloudinaryImage, cloudinaryImageLoader, toAbsUrl } from "@/lib/media";
 import Image from "next/image";
 import type { ProductType } from "@/types/product";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
@@ -228,10 +232,10 @@ function TempProductCard({
           <span
             className="
               absolute left-4 top-4 z-10 rounded-[5px] bg-[#1b2c1c] px-4 py-2
-              text-xl font-semibold tracking-[-0.07em] text-[#adfe00] sm:left-6 sm:top-6 sm:text-3xl lg:left-[50px] lg:top-[34px] lg:px-6 lg:text-4xl
+              text-xl font-semibold tracking-[-0.07em] text-[#adfe00] [text-shadow:0_0_6px_rgba(173,254,0,0.65),0_0_16px_rgba(173,254,0,0.3)] sm:left-6 sm:top-6 sm:text-3xl lg:left-[50px] lg:top-[34px] lg:px-6 lg:text-4xl
             "
           >
-            -{discount}%
+            -{discount}<span className={signStyles.flicker}>%</span>
           </span>
         )}
 
@@ -241,7 +245,8 @@ function TempProductCard({
             alt={displayName}
             fill
             sizes="(min-width: 768px) 50vw, 100vw"
-            unoptimized
+            loader={canOptimizeCloudinaryImage(image1) ? cloudinaryImageLoader : undefined}
+            unoptimized={!canOptimizeCloudinaryImage(image1)}
             className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.02]"
           />
         ) : (
@@ -252,6 +257,7 @@ function TempProductCard({
       </button>
       <QuickAddToCart
         product={product}
+        circularHover
         className="absolute bottom-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed sm:bottom-6 sm:right-6"
       />
       </div>
@@ -314,7 +320,7 @@ const TempProducts = () => {
         <h3
           className="text-left text-2xl font-semibold tracking-[-0.07em] text-[#030616] sm:text-5xl sm:leading-[40px]"
         >
-          Promociones
+          <ScrollTextReveal text="Promociones" />
         </h3>
         {loading ? <LoadingSkeleton aria-hidden="true" className="h-4 w-48 rounded-[2px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /> : (
           <>
@@ -326,15 +332,16 @@ const TempProducts = () => {
 
       <div>
         {loading ? <HomePromotionsSkeleton /> : (
-          <div className="grid gap-8 lg:gap-3 md:grid-cols-2">
+          <ScrollCardReveal promotions><div className="grid gap-8 lg:gap-3 md:grid-cols-2">
             {tempProducts.map((product) => (
+              <div key={product.id} data-reveal-promotion className="overflow-hidden">
               <TempProductCard
-                key={product.id}
                 product={product}
                 onOpenProduct={handleOpenProduct}
               />
+              </div>
             ))}
-          </div>
+          </div></ScrollCardReveal>
         )}
       </div>
     </section>

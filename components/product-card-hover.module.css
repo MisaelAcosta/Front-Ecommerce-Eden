@@ -7,13 +7,16 @@
 .surface::before {
   position: absolute;
   z-index: -1;
-  inset: 0;
+  left: var(--fill-x, 50%);
+  top: var(--fill-y, 50%);
+  width: 300%;
+  height: 300%;
   border-radius: 9999px;
   background: #030616;
   content: "";
   opacity: 0;
-  transform: scale(0.15);
-  transition: transform 250ms ease, opacity 250ms ease;
+  transform: translate(-50%, -50%) scale(0.01);
+  transition: transform 400ms ease, opacity 60ms ease;
 }
 
 .icon {
@@ -23,7 +26,7 @@
 @media (hover: hover) and (pointer: fine) {
   .trigger:not(:disabled):hover .surface::before {
     opacity: 1;
-    transform: scale(1);
+    transform: translate(-50%, -50%) scale(1);
   }
 
   .trigger:not(:disabled):hover .icon {
@@ -35,8 +38,23 @@
   }
 }
 
+.trigger[data-touch-active="true"] .surface::before {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  transition-duration: 200ms, 60ms;
+}
+
+.trigger[data-touch-active="true"] .icon {
+  color: white;
+}
+
+.trigger[data-touch-active="true"] .selected {
+  fill: white;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .surface::before,
+  .trigger[data-touch-active="true"] .surface::before,
   .icon {
     transition: none;
   }

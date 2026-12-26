@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { CartRecommendations } from "./cart-recommendations";
 import { useCart } from "@/hooks/use-cart";
@@ -10,6 +11,8 @@ import { useNavigationTransition } from "@/components/navigation-transition-prov
 import { SummarySkeleton } from "./summary-skeleton";
 import { useCartProductDetails } from "@/hooks/use-cart-product-details";
 import { cartProductTitle } from "@/lib/cart-product-details";
+import { SymmetricWave } from "@/components/symmetric-wave";
+import summaryStyles from "./cart-summary-panel.module.css";
 import {
   Sheet,
   SheetContent,
@@ -47,9 +50,11 @@ function ProductNameSkeleton() {
 function CartSummaryContent({
   mode,
   onContinue,
+  continuing,
 }: {
   mode: "desktop" | "mobile";
   onContinue: () => void;
+  continuing: boolean;
 }) {
   const { items, removeItem, incQty, decQty } = useCart();
   const productDetails = useCartProductDetails(items);
@@ -79,12 +84,12 @@ function CartSummaryContent({
                       {item.kind === "product" && (item.categoryName ?? productDetails[item.productSlug]?.categoryName) && <p className="break-words text-[#7d7d7d]">Categoría: {item.categoryName ?? productDetails[item.productSlug]?.categoryName}</p>}
                       <p className="mt-1 font-medium text-black tabular-nums">{formatSummaryPrice(item.unitPrice * item.qty)}</p>
                     </div>
-                    <button type="button" onClick={() => removeItem(item.id)} aria-label={`Eliminar ${item.variantName}`} className="-mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black/60 focus-visible:outline-2 focus-visible:outline-black"><X size={15} /></button>
+                    <button type="button" onClick={() => removeItem(item.id)} aria-label={`Eliminar ${item.variantName}`} className="-mt-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-black/60 transition-colors hover:bg-[#f1f1f1] focus-visible:outline-2 focus-visible:outline-black"><X size={15} /></button>
                   </div>
                   {item.kind === "product" && <div className="mt-3 flex items-center justify-end gap-1">
-                    <button type="button" onClick={() => decQty(item.id)} disabled={item.qty <= 1} aria-label={`Reducir cantidad de ${item.variantName}`} className="flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e9e9e9]"><Minus size={14} /></span></button>
+                    <button type="button" onClick={() => decQty(item.id)} disabled={item.qty <= 1} aria-label={`Reducir cantidad de ${item.variantName}`} className="group flex h-11 w-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-40"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e9e9e9] transition-colors group-enabled:group-hover:bg-[#d9d9d9]"><Minus size={14} /></span></button>
                     <span className="min-w-5 text-center text-sm tabular-nums">{item.qty}</span>
-                    <button type="button" onClick={() => incQty(item.id)} aria-label={`Aumentar cantidad de ${item.variantName}`} className="flex h-11 w-11 items-center justify-center rounded-full"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e9e9e9]"><Plus size={14} /></span></button>
+                    <button type="button" onClick={() => incQty(item.id)} aria-label={`Aumentar cantidad de ${item.variantName}`} className="group flex h-11 w-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-black"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e9e9e9] transition-colors group-hover:bg-[#d9d9d9]"><Plus size={14} /></span></button>
                   </div>}
                 </div>
               </div>
@@ -95,8 +100,8 @@ function CartSummaryContent({
           <p>Subtotal</p>
           <p className="tabular-nums">{formatSummaryPrice(subtotal)}</p>
         </div>
-        <button type="button" onClick={onContinue} disabled={items.length === 0} className="mt-5 min-h-14 w-full shrink-0 cursor-pointer rounded-[5px] bg-black px-4 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-45">
-          Continuar
+        <button type="button" onClick={onContinue} disabled={items.length === 0 || continuing} aria-busy={continuing} className={`mt-5 flex min-h-14 w-full shrink-0 cursor-pointer items-center justify-center rounded-[5px] bg-black px-4 text-base font-medium text-white disabled:cursor-not-allowed ${items.length === 0 ? "opacity-45" : ""}`}>
+          {continuing ? <span className={summaryStyles.loader}><SymmetricWave className="text-sm" aria-label="Abriendo carrito" /></span> : "Continuar"}
         </button>
       </div>
     );
@@ -137,16 +142,16 @@ function CartSummaryContent({
                       {item.kind === "product" && (item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle) && <p className="break-words text-[#878787]">{item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle}</p>}
                       {item.kind === "product" && (item.categoryName ?? productDetails[item.productSlug]?.categoryName) && <p className="break-words text-[#878787]">Categoría: {item.categoryName ?? productDetails[item.productSlug]?.categoryName}</p>}
                     </div>
-                    <button type="button" onClick={() => removeItem(item.id)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-black/5" aria-label={`Eliminar ${item.variantName}`}>
+                    <button type="button" onClick={() => removeItem(item.id)} className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-[#f1f1f1] focus-visible:outline-2 focus-visible:outline-black" aria-label={`Eliminar ${item.variantName}`}>
                       <X size={15} />
                     </button>
                   </div>
                   <div className="flex items-end justify-between gap-2">
                     <p className="text-[15px] tabular-nums">{formatSummaryPrice(item.unitPrice * item.qty)}</p>
                     {item.kind === "product" && <div className="flex items-center gap-2">
-                      <button type="button" onClick={() => decQty(item.id)} disabled={item.qty <= 1} aria-label={`Reducir cantidad de ${item.variantName}`} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eaeaea] disabled:opacity-40"><Minus size={14} /></button>
+                      <button type="button" onClick={() => decQty(item.id)} disabled={item.qty <= 1} aria-label={`Reducir cantidad de ${item.variantName}`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#eaeaea] transition-colors enabled:hover:bg-[#d9d9d9] focus-visible:outline-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-40"><Minus size={14} /></button>
                       <span className="min-w-4 text-center text-sm tabular-nums">{item.qty}</span>
-                      <button type="button" onClick={() => incQty(item.id)} aria-label={`Aumentar cantidad de ${item.variantName}`} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eaeaea]"><Plus size={14} /></button>
+                      <button type="button" onClick={() => incQty(item.id)} aria-label={`Aumentar cantidad de ${item.variantName}`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#eaeaea] transition-colors hover:bg-[#d9d9d9] focus-visible:outline-2 focus-visible:outline-black"><Plus size={14} /></button>
                     </div>}
                   </div>
                 </div>
@@ -164,10 +169,11 @@ function CartSummaryContent({
         <button
           type="button"
           onClick={onContinue}
-          disabled={items.length === 0}
-          className="mt-7 block min-h-14 w-full cursor-pointer rounded-[5px] bg-black px-4 text-base font-medium text-white transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45"
+          disabled={items.length === 0 || continuing}
+          aria-busy={continuing}
+          className={`mt-7 block min-h-14 w-full cursor-pointer rounded-[5px] bg-black px-4 text-base font-medium text-white transition-opacity enabled:hover:opacity-85 disabled:cursor-not-allowed ${items.length === 0 ? "opacity-45" : ""}`}
         >
-          Continuar
+          {continuing ? <span className={summaryStyles.loader}><SymmetricWave className="text-sm" aria-label="Abriendo carrito" /></span> : "Continuar"}
         </button>
       </div>
     </div>
@@ -186,7 +192,7 @@ function SummaryTriggerCard() {
     <button
       type="button"
       disabled={items.length === 0}
-      className="group w-full  border bg-white p-5 text-left transition-colors hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white disabled:hover:text-black"
+      className="group w-full cursor-pointer border bg-white p-5 text-left transition-colors hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white disabled:hover:text-black"
     >
       <div className="flex items-center justify-between gap-4">
         <div>
@@ -227,39 +233,55 @@ function SummaryTriggerCard() {
 export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
   const [desktopOpen, setDesktopOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [continuing, setContinuing] = useState(false);
+  const continuingRef = useRef(false);
+  const pathname = usePathname();
   const { navigateWithTransition } = useNavigationTransition();
   const trigger = children ?? <SummaryTriggerCard />;
 
-  const handleContinue = () => {
+  useEffect(() => {
     setDesktopOpen(false);
     setMobileOpen(false);
-    window.setTimeout(() => navigateWithTransition("/cart"), 120);
+    setContinuing(false);
+    continuingRef.current = false;
+  }, [pathname]);
+
+  const handleContinue = () => {
+    if (continuingRef.current) return;
+    if (pathname === "/cart") {
+      setDesktopOpen(false);
+      setMobileOpen(false);
+      return;
+    }
+    continuingRef.current = true;
+    setContinuing(true);
+    navigateWithTransition("/cart");
   };
 
   return (
     <>
       <div className="hidden lg:block">
-        <Sheet open={desktopOpen} onOpenChange={setDesktopOpen}>
+        <Sheet open={desktopOpen} onOpenChange={(open) => { setDesktopOpen(open); if (!open) { setContinuing(false); continuingRef.current = false; } }}>
           <SheetTrigger asChild>{trigger}</SheetTrigger>
           <SheetContent
             side="right"
             aria-describedby={undefined}
-            className="w-full overflow-hidden border-l-0 bg-white p-0 text-black [&>button]:right-5 [&>button]:top-6 [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-[#eeeeee] [&>button]:p-2 [&>button]:text-black sm:w-[375px] sm:max-w-[375px]"
+            className="w-full overflow-hidden border-l-0 bg-white p-0 text-black [&>button]:right-5 [&>button]:top-6 [&>button]:z-10 [&>button]:cursor-pointer [&>button]:rounded-full [&>button]:bg-[#eeeeee] [&>button]:p-2 [&>button]:text-black [&>button:hover]:bg-[#dddddd] sm:w-[375px] sm:max-w-[375px]"
           >
-            <CartSummaryContent mode="desktop" onContinue={handleContinue} />
+            <CartSummaryContent mode="desktop" onContinue={handleContinue} continuing={continuing} />
           </SheetContent>
         </Sheet>
       </div>
 
       <div className="lg:hidden">
-        <Drawer open={mobileOpen} onOpenChange={setMobileOpen} direction="bottom">
+        <Drawer open={mobileOpen} onOpenChange={(open) => { setMobileOpen(open); if (!open) { setContinuing(false); continuingRef.current = false; } }} direction="bottom">
           <DrawerTrigger asChild>{trigger}</DrawerTrigger>
           <DrawerContent aria-describedby={undefined} className="max-h-[86vh] overflow-hidden rounded-t-[10px] border-t-0 bg-white p-0 text-black [&>div:first-child]:hidden">
-            <DrawerClose className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#eeeeee] text-black transition-colors hover:bg-[#dddddd]">
+            <DrawerClose className="absolute right-4 top-4 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#eeeeee] text-black transition-colors hover:bg-[#dddddd]">
               <X size={22} />
               <span className="sr-only">Cerrar resumen</span>
             </DrawerClose>
-            <CartSummaryContent mode="mobile" onContinue={handleContinue} />
+            <CartSummaryContent mode="mobile" onContinue={handleContinue} continuing={continuing} />
           </DrawerContent>
         </Drawer>
       </div>

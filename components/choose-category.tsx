@@ -7,8 +7,9 @@ import { ArrowRight, ArrowUpRight, BookOpen, Gamepad2, PanelsTopLeft } from "luc
 import { motion, useReducedMotion } from "motion/react";
 import { useGetCategories } from "@/api/useGetCategories";
 import type { CategoryType } from "@/types/category";
-import { toAbsUrl } from "@/lib/media";
+import { canOptimizeCloudinaryImage, cloudinaryImageLoader, toAbsUrl } from "@/lib/media";
 import { HomeCategoriesSkeleton } from "@/components/home-skeleton";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 
 const categoryVisuals = [
   { key: "libros", label: "Libros", matches: ["libros", "libro"], image: "/category/figma-libros.png", icon: BookOpen },
@@ -51,7 +52,7 @@ export default function ChooseCategory() {
       <h3
         className="mb-7 text-2xl font-semibold tracking-[-0.07em] text-[#030616] sm:mb-9 sm:text-5xl sm:leading-[40px]"
       >
-        Categorías
+        <ScrollTextReveal text="Categorías" />
       </h3>
 
       {error && <p role="status" className="mb-4 text-sm text-red-600">No se pudieron cargar las categorías.</p>}
@@ -73,7 +74,8 @@ export default function ChooseCategory() {
                   src={category.image}
                   alt=""
                   fill
-                  unoptimized
+                  loader={canOptimizeCloudinaryImage(category.image) ? cloudinaryImageLoader : undefined}
+                  unoptimized={!canOptimizeCloudinaryImage(category.image)}
                   sizes="(max-width: 767px) 100vw, (max-width: 1200px) 60vw, 724px"
                   className={`object-cover transition-[filter,transform] duration-500 motion-reduce:transition-none ${active ? "" : "scale-105 blur-[4px]"}`}
                 />

@@ -1,0 +1,82 @@
+.navigationArea,
+.detailsLink,
+.cursor {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navigationArea {
+    position: absolute;
+    z-index: 10;
+    top: 0;
+    bottom: 0;
+    display: block;
+    width: 50%;
+    background: transparent;
+  }
+
+  .previous {
+    left: 0;
+    cursor: none;
+  }
+
+  .next {
+    right: 0;
+    cursor: none;
+  }
+
+  .cursor {
+    position: absolute;
+    z-index: 15;
+    top: 0;
+    left: 0;
+    display: flex;
+    width: 80px;
+    height: 80px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 40%);
+    color: white;
+    pointer-events: none;
+    visibility: hidden;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .cursor[data-visible="true"] {
+    visibility: visible;
+  }
+
+  .cursor[data-direction="previous"] .rightArrow,
+  .cursor[data-direction="next"] .leftArrow {
+    display: none;
+  }
+
+  .navigationArea:focus-visible {
+    outline: 2px solid white;
+    outline-offset: -4px;
+  }
+
+  .detailsLink {
+    position: absolute;
+    z-index: 20;
+    right: 1.25rem;
+    bottom: 4.5rem;
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid rgb(255 255 255 / 75%);
+    border-radius: 9999px;
+    background: rgb(0 0 0 / 55%);
+    padding: 0 1.1rem;
+    color: white;
+    cursor: pointer;
+  }
+
+  .detailsLink:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+  }
+}

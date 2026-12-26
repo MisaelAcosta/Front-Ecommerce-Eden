@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type TouchEvent } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from "react";
+import { getImageProps } from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { HomeHeroSkeleton } from "@/components/home-skeleton";
 import { useGetFeaturedBlock1 } from "@/api/useGetFeaturedBlock1";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
+import { canOptimizeCloudinaryImage, cloudinaryImageLoader } from "@/lib/media";
+import cursorStyles from "./hero-cursor.module.css";
 
 type MediaItem = {
   url?: string | null;
@@ -105,34 +107,29 @@ function HeroSlideVisual({
   description: string;
   priority?: boolean;
 }) {
+  const mobileSrc = mobileUrl || desktopUrl;
+  const desktopSrc = desktopUrl || mobileUrl;
+  const imageProps = (src: string, alt: string) => getImageProps({
+    src,
+    alt,
+    fill: true,
+    priority,
+    sizes: "100vw",
+    loader: canOptimizeCloudinaryImage(src) ? cloudinaryImageLoader : undefined,
+    unoptimized: !canOptimizeCloudinaryImage(src),
+    className: "object-cover object-center",
+  }).props;
+  const mobileImage = mobileSrc ? imageProps(mobileSrc, mobileAlt || desktopAlt) : null;
+  const desktopImage = desktopSrc ? imageProps(desktopSrc, desktopAlt || mobileAlt) : null;
+
   return (
     <>
-      {mobileUrl && (
-        <div className="absolute inset-0 block sm:hidden">
-          <Image
-            src={mobileUrl}
-            alt={mobileAlt}
-            fill
-            priority={priority}
-            sizes="100vw"
-            unoptimized
-            className="object-cover object-center"
-          />
-        </div>
-      )}
-
-      {desktopUrl && (
-        <div className="absolute inset-0 hidden sm:block">
-          <Image
-            src={desktopUrl}
-            alt={desktopAlt}
-            fill
-            priority={priority}
-            sizes="100vw"
-            unoptimized
-            className="object-cover object-center"
-          />
-        </div>
+      {mobileImage && desktopImage && (
+        <picture>
+          <source media="(min-width: 640px)" srcSet={desktopImage.srcSet || desktopImage.src} sizes="100vw" />
+          {/* The picture selects the correct banner before downloading either image. */}
+          <img {...mobileImage} alt={mobileImage.alt} />
+        </picture>
       )}
 
       <div className="absolute inset-0 bg-black/5" />
@@ -158,6 +155,8 @@ const Block1 = () => {
   const [slideDirection, setSlideDirection] = useState<SlideDirection>(1);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const didSwipe = useRef(false);
+  const carouselRef = useRef<HTMLElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
 
   const items = (result ?? []) as Block1Item[];
   const hasMultipleSlides = items.length > 1;
@@ -247,8 +246,21 @@ const Block1 = () => {
     if (!didSwipe.current) handleClick();
   };
 
+  const updateCursor = (event: PointerEvent<HTMLButtonElement>, direction: "previous" | "next") => {
+    if (event.pointerType === "touch" || !carouselRef.current || !cursorRef.current) return;
+    const bounds = carouselRef.current.getBoundingClientRect();
+    cursorRef.current.style.transform = `translate3d(${event.clientX - bounds.left - 40}px, ${event.clientY - bounds.top - 40}px, 0)`;
+    cursorRef.current.dataset.direction = direction;
+    cursorRef.current.dataset.visible = "true";
+  };
+
+  const hideCursor = () => {
+    if (cursorRef.current) cursorRef.current.dataset.visible = "false";
+  };
+
   return (
     <section
+      ref={carouselRef}
       className="relative h-full w-full overflow-hidden bg-black"
       aria-roledescription="carousel"
       aria-label="Destacados"
@@ -295,18 +307,29 @@ const Block1 = () => {
             type="button"
             aria-label="Slide anterior"
             onClick={() => goToSlide(activeIndex - 1, -1)}
-            className="group/hero-arrow absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center text-white/80 transition-colors hover:text-white md:flex"
-          >
-            <ArrowLeft className="h-6 w-6 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/hero-arrow:-translate-x-1" strokeWidth={1.5} />
-          </button>
+            onPointerEnter={(event) => updateCursor(event, "previous")}
+            onPointerMove={(event) => updateCursor(event, "previous")}
+            onPointerLeave={hideCursor}
+            className={`${cursorStyles.navigationArea} ${cursorStyles.previous}`}
+          />
           <button
             type="button"
             aria-label="Siguiente slide"
             onClick={() => goToSlide(activeIndex + 1, 1)}
-            className="group/hero-arrow absolute right-4 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center text-white/80 transition-colors hover:text-white md:flex"
-          >
-            <ArrowRight className="h-6 w-6 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/hero-arrow:translate-x-1" strokeWidth={1.5} />
-          </button>
+            onPointerEnter={(event) => updateCursor(event, "next")}
+            onPointerMove={(event) => updateCursor(event, "next")}
+            onPointerLeave={hideCursor}
+            className={`${cursorStyles.navigationArea} ${cursorStyles.next}`}
+          />
+          <div ref={cursorRef} aria-hidden="true" className={cursorStyles.cursor}>
+            <ArrowLeft className={cursorStyles.leftArrow} size={36} strokeWidth={2.5} />
+            <ArrowRight className={cursorStyles.rightArrow} size={36} strokeWidth={2.5} />
+          </div>
+          {hasLink && (
+            <button type="button" onClick={handleClick} className={cursorStyles.detailsLink}>
+              Ver más <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
 
           <div className="absolute bottom-5 left-5 right-5 z-20 flex gap-2 md:bottom-7 md:left-15 md:right-15">
             {items.map((slide, index) => (

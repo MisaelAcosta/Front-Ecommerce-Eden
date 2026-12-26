@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ProductType } from "@/types/product";
 
 export function useGetFeaturedProducts() {
-    const url = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products?filters[isFeatured][$eq]=true&populate=*`;
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products?filters[isFeatured][$eq]=true&populate[0]=images&populate[1]=promotions&populate[2]=category`;
     const [result, setResult] = useState<ProductType[] | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")

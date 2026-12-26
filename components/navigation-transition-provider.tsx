@@ -88,12 +88,12 @@ export function NavigationTransitionProvider({
   const pathname = usePathname();
 
   const [gridConfig, setGridConfig] = useState(TRANSITION_CONFIG.desktop);
-  const [initialProgress, setInitialProgress] = useState(0);
   const [showInitialLoader, setShowInitialLoader] = useState(true);
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const initialLoaderRef = useRef<HTMLDivElement | null>(null);
   const initialCounterRef = useRef<HTMLDivElement | null>(null);
+  const initialProgressRef = useRef<HTMLSpanElement | null>(null);
   const cellRefs = useRef<HTMLDivElement[]>([]);
   const pendingHrefRef = useRef<string | null>(null);
   const isAnimatingRef = useRef(false);
@@ -210,7 +210,11 @@ export function NavigationTransitionProvider({
       duration: TRANSITION_CONFIG.initialCountDuration,
       ease: "power2.out",
       snap: { value: 1 },
-      onUpdate: () => setInitialProgress(progress.value),
+      onUpdate: () => {
+        if (initialProgressRef.current) {
+          initialProgressRef.current.textContent = String(Math.round(progress.value));
+        }
+      },
     });
 
     timeline.to(counter, {
@@ -358,7 +362,7 @@ export function NavigationTransitionProvider({
             <div
               className={`${maratypeFont.className} text-[clamp(5rem,18vw,15rem)] leading-none tracking-normal`}
             >
-              {Math.round(initialProgress)}
+              <span ref={initialProgressRef}>0</span>
               <span className="text-[0.36em] align-top">%</span>
             </div>
             <p

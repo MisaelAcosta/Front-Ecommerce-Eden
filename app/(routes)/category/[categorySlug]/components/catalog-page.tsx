@@ -6,6 +6,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, CreditCard, MapPin, PackageChec
 import { useGetCategories } from "@/api/useGetCategories";
 import { useGetCategoryProduct } from "@/api/useGetCategoryProducts";
 import SmoothScroll from "@/components/animation_page/smooth-scroll";
+import { ScrollCardReveal } from "@/components/animation_page/scroll-card-reveal";
 import { buildFeaturedProductCardData, FeaturedProductCard } from "@/components/featured-products";
 import { ProductCardSkeleton } from "@/components/skeleton-product";
 import { PriceRangeSlider } from "@/components/ui/price-range-slider";
@@ -309,9 +310,11 @@ function CatalogContent() {
               ) : products.length === 0 ? (
                 <p className="py-12 text-[#666]">No encontramos productos con estos filtros.</p>
               ) : (
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
-                  {products.map((product) => <FeaturedProductCard key={product.id} grid product={buildFeaturedProductCardData(product)} onOpenProduct={(slug) => { if (slug) router.push(`/product/${slug}`); }} />)}
-                </div>
+                <ScrollCardReveal grid>
+                  <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+                    {products.map((product) => <FeaturedProductCard key={product.id} grid clipReveal product={buildFeaturedProductCardData(product)} onOpenProduct={(slug) => { if (slug) router.push(`/product/${slug}`); }} />)}
+                  </div>
+                </ScrollCardReveal>
               )}
               {initialLoading && <CatalogPaginationSkeleton />}
               {!loading && !error && totalPages > 1 && <nav aria-label="Paginación del catálogo" className="mt-7 flex flex-wrap items-center justify-between gap-4">

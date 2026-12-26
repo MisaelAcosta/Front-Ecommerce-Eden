@@ -4,6 +4,8 @@ import { Bookmark, Heart } from "lucide-react";
 import { useLoved, LovedProduct } from "@/hooks/use-loved";
 import clsx from "clsx";
 import hoverStyles from "./product-card-hover.module.css";
+import { setCircularHoverOrigin } from "./circular-hover-origin";
+import { useCircularTouchFeedback } from "./use-circular-touch-feedback";
 
 type LovedButtonProps = {
   product: LovedProduct;
@@ -14,21 +16,26 @@ type LovedButtonProps = {
 export const LovedButton = ({ product, variant = "heart", circularHover = false }: LovedButtonProps) => {
   const toggleLoved = useLoved((s) => s.toggleLoved);
   const isLoved = useLoved((s) => s.isLoved(product.id));
+  const touchFeedback = useCircularTouchFeedback(circularHover && variant === "bookmark");
 
   return (
     <button
       type="button"
       aria-label={isLoved ? `Quitar ${product.title} de favoritos` : `Guardar ${product.title} en favoritos`}
       aria-pressed={isLoved}
+      onPointerEnter={circularHover ? (event) => { if (event.pointerType === "mouse") setCircularHoverOrigin(event); } : undefined}
+      onPointerDown={touchFeedback.onPointerDown}
+      onPointerCancel={touchFeedback.onPointerCancel}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        touchFeedback.onClick(e);
         toggleLoved(product);
       }}
       className={clsx("ml-auto flex items-center justify-end", variant === "bookmark" && "h-11 w-11 justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black", circularHover && hoverStyles.trigger)}
     >
       {variant === "bookmark" ? (
-        <span className={clsx(circularHover && `flex h-9 w-9 items-center justify-center rounded-full ${hoverStyles.surface}`)}>
+        <span data-circular-surface={circularHover ? "" : undefined} className={clsx(circularHover && `flex h-9 w-9 items-center justify-center rounded-full ${hoverStyles.surface}`)}>
         <Bookmark
           size={20}
           strokeWidth={1.5}

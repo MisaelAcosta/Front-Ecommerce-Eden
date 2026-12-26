@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 export function useGetNewProducts() {
   // Podés ordenar por fecha si querés ver lo más nuevo primero
-  const url = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products?filters[newProduct][$eq]=true&populate=*&sort=createdAt:desc`;
+  const url = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products?filters[newProduct][$eq]=true&populate[0]=images&populate[1]=promotions&populate[2]=category&sort=createdAt:desc`;
 
   const [result, setResult] = useState<ProductType[] | null>(null);
   const [loading, setLoading] = useState(true);
