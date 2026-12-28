@@ -1,60 +1,44 @@
-import { CircleCheckBig, Home, ShoppingBag } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
-import {
-  khInterferenceLightFont,
-  khInterferenceRegularFont,
-  maratypeFont,
-} from "@/app/(routes)/cart/components/cart-fonts";
+import styles from "./confirm.module.css";
 
 export default function ConfirmPage() {
   return (
-    <main className="bg-[#ece9e1] px-4 py-16 sm:px-8 sm:py-24 lg:px-12">
-      <section className="mx-auto grid w-full max-w-[1080px] overflow-hidden border border-black bg-white lg:grid-cols-[0.82fr_1.18fr]">
-        {/* ESTADO VISUAL: identifica inmediatamente que el registro termino bien. */}
-        <div className="flex min-h-[250px] flex-col justify-between bg-[#1B2C1C] p-7 text-[#C0FF01] sm:p-10">
-          <CircleCheckBig size={44} strokeWidth={1.5} aria-hidden="true" />
-          <div className="mt-14 lg:mt-24">
-            <p className={`${khInterferenceLightFont.className} text-xs uppercase tracking-[0.2em]`}>
-              Registro completado
-            </p>
-            <h1 className={`${maratypeFont.className} mt-4 text-5xl uppercase leading-[0.85] sm:text-6xl`}>
-              Bienvenido a Eden
-            </h1>
+    <div className="flex min-h-[min(720px,85vh)] items-center bg-[#f6f6f4] px-6 pb-20 pt-36 sm:px-8 lg:px-12">
+      <section className="mx-auto w-full max-w-[1350px]">
+        <div className="mx-auto max-w-2xl text-center">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-green-100 text-green-700">
+            <Check className={styles.check} size={25} strokeWidth={2.5} aria-hidden="true" />
           </div>
-        </div>
+          <h1 className="mt-8 text-5xl font-semibold leading-[1.05] tracking-tight text-black sm:text-6xl">
+            Bienvenido a Eden.
+          </h1>
+          <p className="mt-6 text-xl leading-8 text-black sm:text-2xl">
+            Tu cuenta fue confirmada correctamente.
+          </p>
+          <p className="mx-auto mt-3 max-w-md text-base leading-7 text-neutral-600">
+            Ya puedes iniciar sesión y seguir explorando nuestra tienda.
+          </p>
 
-        {/* ACCIONES: permite entrar a la cuenta o volver a la tienda sin pasos extra. */}
-        <div className="flex min-h-[250px] flex-col justify-between p-7 sm:p-10 lg:p-14">
-          <div>
-            <p className={`${khInterferenceRegularFont.className} text-xs uppercase tracking-[0.16em] text-black/55`}>
-              Cuenta verificada
-            </p>
-            <h2 className={`${khInterferenceRegularFont.className} mt-5 text-2xl uppercase leading-[1.1] sm:text-3xl`}>
-              Tu cuenta fue confirmada correctamente.
-            </h2>
-            <p className={`${khInterferenceLightFont.className} mt-5 max-w-md text-sm uppercase leading-5 text-black/65`}>
-              Ya puedes iniciar sesión, guardar tus pedidos y cotizar tus modelos 3D.
-            </p>
-          </div>
-
-          <div className="mt-12 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-10 flex flex-col items-stretch justify-center gap-3 sm:flex-row">
             <Link
-              href="/category/todos-los-productos"
-              className={`${khInterferenceRegularFont.className} inline-flex min-h-11 items-center justify-center gap-2 bg-[#ADFE00] px-5 text-xs uppercase text-black transition-colors hover:bg-[#1B2C1C] hover:text-[#ADFE00]`}
+              href="/auth/login"
+              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-[5px] bg-black px-6 text-sm font-medium text-white transition-colors hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
             >
-              <Home size={15} strokeWidth={1.8} />
-              Ir al inicio
+              Iniciar sesión <ArrowRight size={16} aria-hidden="true" />
             </Link>
             <Link
-              href="/"
-              className={`${khInterferenceRegularFont.className} inline-flex min-h-11 items-center justify-center gap-2 border border-black px-5 text-xs uppercase text-black transition-colors hover:border-[#1B2C1C] hover:bg-[#1B2C1C] hover:text-[#ADFE00]`}
+              href="/category/todos-los-productos"
+              className="inline-flex min-h-12 items-center justify-center rounded-[5px] border border-black/25 px-6 text-sm font-medium text-black transition-colors hover:border-black hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
             >
-              <ShoppingBag size={15} strokeWidth={1.8} />
               Explorar catálogo
             </Link>
           </div>
+          <Link href="/" className="mt-8 inline-flex min-h-11 items-center text-sm text-neutral-600 underline decoration-neutral-400 underline-offset-4 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black">
+            Volver al inicio
+          </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

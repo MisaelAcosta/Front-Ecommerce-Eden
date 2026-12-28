@@ -3,25 +3,17 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  CircleCheckBig,
   CircleX,
   Clock3,
-  Home,
-  LoaderCircle,
   RefreshCw,
   ShoppingBag,
   TriangleAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { useCart } from "@/hooks/use-cart";
 import { useCartWizard } from "@/hooks/use-cart-wizard";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
-import {
-  khInterferenceLightFont,
-  khInterferenceRegularFont,
-  maratypeFont,
-} from "../components/cart-fonts";
+import PaymentReceipt from "./payment-receipt";
 
 type UiStatus = "loading" | "paid" | "rejected" | "pending" | "error";
 
@@ -47,7 +39,7 @@ function FlowReturnContent() {
   const tokenFromUrl = useMemo(() => searchParams.get("token"), [searchParams]);
 
   const [status, setStatus] = useState<UiStatus>("loading");
-  const [detail, setDetail] = useState<FlowDetail | OrderStatusData | null>(null);
+  const [, setDetail] = useState<FlowDetail | OrderStatusData | null>(null);
 
   const cart = useCart();
   const wizard = useCartWizard();
@@ -314,115 +306,65 @@ function FlowReturnContent() {
     };
   }, [tokenFromUrl, cart, wizard]);
 
-  return (
-    <main className="min-h-[70vh] bg-[#ece9e1] px-4 py-16 sm:px-8 sm:py-24 lg:px-12">
-      <section className="mx-auto w-full max-w-[760px] overflow-hidden border border-black bg-white">
-        <header className="bg-[#1B2C1C] px-7 py-8 text-[#C0FF01] sm:px-10 sm:py-10">
-        <h1 className={`${maratypeFont.className} text-5xl uppercase leading-[0.85] sm:text-6xl`}>
-          Resultado del pago
-        </h1>
-        <p className={`${khInterferenceLightFont.className} mt-5 text-xs uppercase tracking-[0.18em] text-[#C0FF01]/80`}>
-          Estamos verificando tu transacción con Flow.
-        </p>
-        </header>
+  if (status !== "paid") {
+    const isWaiting = status === "loading" || status === "pending";
+    const Icon = isWaiting ? Clock3 : status === "rejected" ? CircleX : TriangleAlert;
+    const title = status === "loading"
+      ? "Estamos revisando tu pago"
+      : status === "pending"
+        ? "Tu pago está pendiente"
+        : status === "rejected"
+          ? "Pago rechazado o cancelado"
+          : "No pudimos validar tu pago";
+    const description = isWaiting
+      ? "Estamos esperando la confirmación de tu pago. Puedes volver a consultar su estado en unos momentos."
+      : status === "rejected"
+        ? "Puedes volver al carrito e intentar realizar el pago nuevamente."
+        : "Esto no significa necesariamente que tu pago haya fallado. Vuelve a consultar su estado antes de intentar pagar otra vez.";
 
-        <div className="p-7 sm:p-10">
-        <Separator className="my-0" />
-
-        {status === "loading" && <p className="text-sm">Procesando…</p>}
-
-        {status === "pending" && (
-          <div className="space-y-3 py-10 text-[#1B2C1C]">
-            <Clock3 size={34} strokeWidth={1.5} />
-            <p className="text-sm">Pago en proceso… (esperando confirmación)</p>
-            <p className="text-xs text-muted-foreground">
-              Esto puede tardar unos segundos mientras confirmamos tu orden.
-            </p>
+    return (
+      <div className="flex min-h-[min(720px,85vh)] items-center bg-[#f6f6f4] px-6 pb-20 pt-36 sm:px-8 lg:px-12">
+        <section className="mx-auto w-full max-w-2xl text-center" aria-live="polite" aria-busy={status === "loading"}>
+          <div className={`mx-auto flex size-14 items-center justify-center rounded-full ${isWaiting ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-700"}`}>
+            <Icon size={25} strokeWidth={1.8} aria-hidden="true" />
           </div>
-        )}
-
-        {status === "paid" && (
-          <div className="space-y-3 py-10 text-[#1B2C1C]">
-            <CircleCheckBig size={34} strokeWidth={1.5} />
-            <p className={`${khInterferenceRegularFont.className} text-xl uppercase`}>Pago aprobado</p>
-            <p className={`${khInterferenceLightFont.className} text-xs uppercase leading-5 text-black/60`}>
-              Tu pedido quedó registrado. Te enviaremos confirmación al correo.
-            </p>
-
-            <div className="pt-3">
-              <Button className={`${khInterferenceRegularFont.className} w-full rounded-none bg-[#ADFE00] text-xs uppercase text-black hover:bg-[#1B2C1C] hover:text-[#ADFE00]`} onClick={() => navigateWithTransition("/")}>
-                <Home size={15} strokeWidth={1.8} />
-                Volver al inicio
-              </Button>
+          <h1 className="mt-8 text-4xl font-semibold leading-[1.08] tracking-tight text-black sm:text-5xl">
+            {title}
+          </h1>
+          <p className="mx-auto mt-5 max-w-lg text-base leading-7 text-neutral-600">{description}</p>
+          {status !== "loading" && (
+            <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+              {status !== "rejected" && (
+                <Button onClick={() => window.location.reload()} className="min-h-12 rounded-[5px] bg-black px-6 text-sm font-medium text-white hover:bg-neutral-700">
+                  <RefreshCw size={16} aria-hidden="true" />
+                  Consultar estado
+                </Button>
+              )}
+              {status !== "pending" && (
+                <Button
+                  onClick={() => navigateWithTransition("/cart")}
+                  className={status === "rejected"
+                    ? "min-h-12 rounded-[5px] bg-black px-6 text-sm font-medium text-white hover:bg-neutral-700"
+                    : "min-h-12 rounded-[5px] border border-black/25 bg-transparent px-6 text-sm font-medium text-black hover:border-black hover:bg-black/5"}
+                >
+                  <ShoppingBag size={16} aria-hidden="true" />
+                  Volver al carrito
+                </Button>
+              )}
             </div>
-          </div>
-        )}
-
-        {status === "rejected" && (
-          <div className="space-y-3 py-10 text-[#1B2C1C]">
-            <CircleX size={34} strokeWidth={1.5} />
-            <p className={`${khInterferenceRegularFont.className} text-xl uppercase`}>Pago rechazado o cancelado</p>
-            <p className={`${khInterferenceLightFont.className} text-xs uppercase leading-5 text-black/60`}>
-              Puedes intentar nuevamente desde el carrito.
+          )}
+          {status === "error" && (
+            <p className="mx-auto mt-7 max-w-md text-sm leading-6 text-neutral-600">
+              Si el problema continúa, escríbenos a{" "}
+              <a href="mailto:eden.estudio1@gmail.com" className="text-black underline underline-offset-4">eden.estudio1@gmail.com</a>.
             </p>
-
-            <div className="flex gap-2 pt-2">
-              <Button
-                className={`${khInterferenceRegularFont.className} w-full rounded-none bg-[#ADFE00] text-xs uppercase text-black hover:bg-[#1B2C1C] hover:text-[#ADFE00]`}
-                onClick={() => navigateWithTransition("/cart")}
-              >
-                <ShoppingBag size={15} strokeWidth={1.8} />
-                Volver al carrito
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {status === "error" && (
-          <div className="space-y-3 py-10 text-[#1B2C1C]">
-            <TriangleAlert size={34} strokeWidth={1.5} />
-            <p className={`${khInterferenceRegularFont.className} text-xl uppercase`}>No pudimos validar el pago</p>
-            <p className={`${khInterferenceLightFont.className} text-xs uppercase leading-5 text-black/60`}>
-              Intenta refrescar o vuelve al carrito.
-            </p>
-
-            <div className="flex flex-col gap-3 pt-2">
-              <Button
-                variant="outline"
-                className={`${khInterferenceRegularFont.className} w-full rounded-none border-black text-xs uppercase`}
-                onClick={() => window.location.reload()}
-              >
-                <RefreshCw size={15} strokeWidth={1.8} />
-                Reintentar
-              </Button>
-              <Button
-                className={`${khInterferenceRegularFont.className} w-full rounded-none bg-[#ADFE00] text-xs uppercase text-black hover:bg-[#1B2C1C] hover:text-[#ADFE00]`}
-                onClick={() => navigateWithTransition("/cart")}
-              >
-                <ShoppingBag size={15} strokeWidth={1.8} />
-                Ir al carrito
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {detail && (
-          <>
-            <Separator className="my-4" />
-            <details className="text-xs hidden">
-              <summary className="cursor-pointer text-muted-foreground">
-                Ver detalle (debug)
-              </summary>
-              <pre className="mt-2 overflow-auto rounded-md bg-neutral-50 p-3">
-                {JSON.stringify(detail, null, 2)}
-              </pre>
-            </details>
-          </>
-        )}
+          )}
+        </section>
       </div>
-      </section>
-    </main>
-  );
+    );
+  }
+
+  return <PaymentReceipt />;
 }
 
 export default function FlowReturnPage() {

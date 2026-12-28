@@ -146,7 +146,16 @@ export default function ItemsMenuMobile({ scrolled, onLogout }: ItemsMenuMobileP
   }, [isOpen]);
 
   const closeMenu = () => setIsOpen(false);
-  const visibleNavItems = getVisibleMobileNavItems();
+  const primaryNavItems = getVisibleMobileNavItems();
+  const visibleNavItems = [
+    ...primaryNavItems,
+    {
+      href: "/loved-product",
+      label: "Favoritos",
+      mobileNumber: String(primaryNavItems.length + 1).padStart(2, "0"),
+      matches: (currentPath: string) => currentPath.startsWith("/loved-product"),
+    },
+  ];
   const hasCurrentItem = visibleNavItems.some((item) => isNavItemCurrent(pathname, item));
 
   const handleToggle = () => {

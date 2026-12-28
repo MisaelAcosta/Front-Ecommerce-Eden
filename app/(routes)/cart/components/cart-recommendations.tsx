@@ -6,7 +6,7 @@ import type { CartLine } from "@/types/cart";
 import type { ProductType } from "@/types/product";
 import type { VariantType } from "@/types/variant";
 import type { PromotionType } from "@/types/promotion";
-import { toAbsUrl } from "@/lib/media";
+import { canOptimizeCloudinaryImage, cloudinaryImageLoader, toAbsUrl } from "@/lib/media";
 import { formatPrice } from "@/lib/formatPrice";
 import { useCart } from "@/hooks/use-cart";
 import { Plus } from "lucide-react";
@@ -150,7 +150,7 @@ export function CartRecommendations({ items }: {
             return (
               <div key={product.id} className="flex min-w-0 items-center gap-3 rounded-[5px] bg-[#eaeaea] p-2">
                 <span className="relative block h-[57px] w-[57px] shrink-0 overflow-hidden">
-                  <Image src={src} alt="" fill unoptimized sizes="57px" className="object-cover" />
+                  <Image src={src} alt="" width={57} height={57} loader={canOptimizeCloudinaryImage(src) ? cloudinaryImageLoader : undefined} unoptimized={!canOptimizeCloudinaryImage(src)} className="h-full w-full object-cover" />
                 </span>
                 <span className="min-w-0 flex-1 text-[12px] leading-tight">
                   <span className="line-clamp-2 block">{data.productName || "Producto"}</span>

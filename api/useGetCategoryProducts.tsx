@@ -70,7 +70,10 @@ export const useGetCategoryProduct = ({
 
         params.set("pagination[page]", String(page));
         params.set("pagination[pageSize]", String(pageSize));
-        params.set("populate", "*");
+        // El catálogo solo necesita estas relaciones para imágenes, precios y carrito.
+        params.set("populate[0]", "images");
+        params.set("populate[1]", "promotions");
+        params.set("populate[2]", "category");
 
         if (sortBy === "price-asc") {
           params.set("sort[0]", "price:asc");

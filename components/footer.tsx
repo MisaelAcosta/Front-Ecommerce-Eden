@@ -1,183 +1,75 @@
-"use client";
-
-import localFont from "next/font/local";
 import Link from "next/link";
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Instagram } from "lucide-react";
 
-const maratype = localFont({
-  src: "./fonts/Maratype.otf",
-});
-
-const exploreLinks = [
-  { label: "Catálogo", href: "/category/todos-los-productos" },
-  { label: "Servicios", href: "/servicio" },
-  { label: "Imprime", href: "/cotiza" },
+const primaryLinks = [
+  { label: "Políticas de privacidad", href: "/explora#politicas-privacidad" },
+  { label: "Términos y condiciones", href: "/explora#terminos-condiciones" },
   { label: "Sobre nosotros", href: "/explora#sobre-nosotros" },
 ];
 
-const categoryLinks = [
+const additionalLinks = [
+  { label: "Catálogo", href: "/category/todos-los-productos" },
   { label: "Libros", href: "/category/libros" },
   { label: "Soportes", href: "/category/soporte" },
   { label: "Geek", href: "/category/geek" },
+  { label: "Servicios", href: "/servicio" },
 ];
 
-const policyLinks = [
-  { label: "Políticas de privacidad", href: "/explora#politicas-privacidad" },
-  { label: "Términos y condiciones", href: "/explora#terminos-condiciones" },
-];
+const footerLink = "inline-flex min-h-10 items-center text-sm leading-snug text-white/75 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
 
 export default function Footer() {
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
   return (
-    <footer className="overflow-hidden border-t border-white/20
-     bg-[#111111] tracking-[-0.07em] text-white">
-      <div className="w-full px-9 pb-10 pt-10 sm:px-29 lg:px-44 ">
-        {/* Contenido superior */}
-        <div
-          className="grid grid-cols-2 gap-x-8 gap-y-11
-          lg:grid-cols-3
-          lg:items-start lg:gap-x-12 lg:pb-10"
-        >
+    <footer className="bg-black text-white">
+      <div className="mx-auto max-w-[1440px] px-6 pb-7 pt-9 sm:px-8 sm:pb-9 sm:pt-12 lg:px-12">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(140px,180px)_minmax(150px,200px)_minmax(190px,220px)] lg:gap-8">
+          <div className="col-span-2 flex flex-col items-start lg:col-span-1">
+            <Link href="/" aria-label="Eden, ir al inicio" className="inline-block text-[clamp(5rem,10vw,9rem)] font-black leading-[0.8] tracking-[-0.1em] text-white focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-white">
+              Eden
+            </Link>
+            <a
+              href="https://www.instagram.com/eden.3d_/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram de Eden (se abre en una nueva pestaña)"
+              className="mt-10 inline-flex size-11 items-center justify-center rounded-full bg-[#1b1b1b] text-white transition-colors hover:bg-[#333] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:mt-auto"
+            >
+              <Instagram size={20} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+          </div>
+
           <nav aria-label="Explora">
-            <h2
-              className="mb-4 text-[14px] text-white/55 lg:text-base"
-            >
-              Explora
-            </h2>
-
-            <ul
-              className="space-y-3 text-base leading-[1.15]"
-            >
-              {exploreLinks.map((link) => (
-                <li key={link.label}>
-                  <div className="flex items-center gap-1">
-                    <Link
-                      className="text-[14px] transition-opacity hover:opacity-60 lg:text-base"
-                      href={link.href}
-                    >
-                      {link.label}
-                    </Link>
-                    {link.href === "/category/todos-los-productos" && (
-                      <button
-                        type="button"
-                        aria-label={categoriesOpen ? "Cerrar categorías" : "Mostrar categorías"}
-                        aria-expanded={categoriesOpen}
-                        aria-controls="footer-categories"
-                        onClick={() => setCategoriesOpen((open) => !open)}
-                        className="flex h-11 w-11 items-center justify-center rounded-md transition-colors hover:text-[#ADFE00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                      >
-                        <ChevronDown aria-hidden="true" size={16} className={`transition-transform motion-reduce:transition-none ${categoriesOpen ? "rotate-180" : ""}`} />
-                      </button>
-                    )}
-                  </div>
-
-                  {link.href === "/category/todos-los-productos" && (
-                    <ul id="footer-categories" hidden={!categoriesOpen} className="mt-2 space-y-2 border-l border-white/20 pl-3 text-[11px] text-white/60 lg:text-xs">
-                      {categoryLinks.map((category) => (
-                        <li key={category.label}>
-                          <Link
-                            className="transition-colors hover:text-[#ADFE00]"
-                            href={category.href}
-                          >
-                            {category.label}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+            <h2 className="mb-2 text-base font-medium">Explora</h2>
+            <ul>
+              {primaryLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className={footerLink}>{link.label}</Link>
                 </li>
               ))}
             </ul>
           </nav>
 
-          <nav aria-label="Politicas">
-            <h2
-              className="mb-4 text-[14px] text-white/55 lg:text-base"
-            >
-              Políticas
-            </h2>
-
-            <ul
-              className="space-y-3 text-base leading-[1.15]"
-            >
-              {policyLinks.map((link) => (
-                <li key={link.label}>
-                  <Link
-                    className="text-[14px] transition-opacity hover:opacity-60 lg:text-base"
-                    href={link.href}
-                  >
-                    {link.label}
-                  </Link>
+          <nav aria-label="Tienda">
+            <h2 className="mb-2 text-base font-medium">Tienda</h2>
+            <ul>
+              {additionalLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className={footerLink}>{link.label}</Link>
                 </li>
               ))}
             </ul>
           </nav>
 
-          <address className="not-italic" aria-label="Contáctanos">
-            <h2
-              className="mb-4 text-[14px] text-white/55 lg:text-base"
-            >
-              Contáctanos
-            </h2>
-
-            <ul
-              className="space-y-4 text-base leading-none"
-            >
-              <li>
-                <a
-                  className="transition-opacity hover:opacity-60 text-[14px] lg:text-base"
-                  href="mailto:EdenCorreos@gmail.com"
-                >
-                  Email
-                </a>
-              </li>
-
-              <li>
-                <a
-                  className="transition-opacity hover:opacity-60 text-[14px] lg:text-base"
-                  href="tel:+56931107284"
-                >
-                  WhatsApp
-                </a>
-              </li>
-
-              <li>
-                <a
-                  className="transition-opacity hover:opacity-60 text-[14px] lg:text-base"
-                  href="https://www.instagram.com/eden.3d_/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Instagram
-                </a>
-              </li>
-            </ul>
+          <address className="not-italic">
+            <h2 className="mb-2 text-base font-medium">Contacto</h2>
+            <a href="mailto:eden.estudio1@gmail.com" className={`${footerLink} break-all`}>
+              eden.estudio1@gmail.com
+            </a>
           </address>
         </div>
 
-        {/* Texto gigante inferior */}
-        <div className="relative mt-16">
-          <p
-            className="absolute right-0 top-[-22px] lg:top-[-55px]
-            text-[10px] leading-none  text-[#ADFE00]/45
-            sm:text-[11px] lg:text-base"
-          >
-            &copy; 2026 Eden. Todos los derechos reservados
-          </p>
-
-          <h1
-            className={`${maratype.className}
-            whitespace-nowrap text-center
-            text-4xl
-            lg:text-[clamp(4rem,10.5vw,12rem)]
-            leading-[0.7]
-            tracking-normal
-            text-[#ADFE00]`}
-          >
-            EL FUTURO ESTA IMPRESO
-          </h1>
-        </div>
+        <p className="mt-10 text-xs leading-relaxed text-white/55 md:mt-4 md:text-right">
+          © 2026 Eden. Todos los derechos reservados
+        </p>
       </div>
     </footer>
   );

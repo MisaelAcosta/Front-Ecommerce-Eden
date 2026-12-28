@@ -11,6 +11,7 @@ import { useNavigationTransition } from "@/components/navigation-transition-prov
 import { SummarySkeleton } from "./summary-skeleton";
 import { useCartProductDetails } from "@/hooks/use-cart-product-details";
 import { cartProductTitle } from "@/lib/cart-product-details";
+import { canOptimizeCloudinaryImage, cloudinaryImageLoader } from "@/lib/media";
 import { SymmetricWave } from "@/components/symmetric-wave";
 import summaryStyles from "./cart-summary-panel.module.css";
 import {
@@ -73,7 +74,7 @@ function CartSummaryContent({
           ) : (
             items.map((item) => (
               <div key={item.id} className="flex items-center gap-3 border-t border-black/10 py-4 first:border-t-0 first:pt-0">
-                <Image src={item.imageUrl} alt="" width={72} height={72} unoptimized className="h-16 w-16 shrink-0 rounded-[5px] bg-[#eee] object-cover min-[400px]:h-[72px] min-[400px]:w-[72px]" />
+                <Image src={item.imageUrl} alt="" width={72} height={72} loader={canOptimizeCloudinaryImage(item.imageUrl) ? cloudinaryImageLoader : undefined} unoptimized={!canOptimizeCloudinaryImage(item.imageUrl)} className="h-16 w-16 shrink-0 rounded-[5px] bg-[#eee] object-cover min-[400px]:h-[72px] min-[400px]:w-[72px]" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 pt-1 text-sm leading-snug">
@@ -127,7 +128,8 @@ function CartSummaryContent({
                   alt={item.variantName}
                   width={80}
                   height={80}
-                  unoptimized
+                  loader={canOptimizeCloudinaryImage(item.imageUrl) ? cloudinaryImageLoader : undefined}
+                  unoptimized={!canOptimizeCloudinaryImage(item.imageUrl)}
                   className="h-20 w-20 shrink-0 bg-[#eee] object-cover"
                 />
                 <div className="flex min-w-0 flex-1 flex-col justify-between">
