@@ -31,8 +31,10 @@ import { useCircularTouchFeedback } from "./use-circular-touch-feedback";
 import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 import { ScrollCardReveal } from "@/components/animation_page/scroll-card-reveal";
 import { SymmetricWave } from "@/components/symmetric-wave";
+import { openCartSummary } from "@/lib/cart-summary-events";
 import { Skeleton } from "@/components/skeleton";
 import dialogStyles from "./quick-add-dialog.module.css";
+import entrance from "./animation_page/content-entrance.module.css";
 
 type ProductImage = {
   url?: string | null;
@@ -279,7 +281,14 @@ export function QuickAddToCart({ product, className, circularHover = false }: { 
       // El carrito local ya se actualizó; dejamos visible brevemente la confirmación.
       successTimerRef.current = setTimeout(() => {
         setStatus("success");
-        addingRef.current = false;
+        successTimerRef.current = setTimeout(() => {
+          setOpen(false);
+          addingRef.current = false;
+          successTimerRef.current = setTimeout(() => {
+            successTimerRef.current = null;
+            openCartSummary();
+          }, 200);
+        }, 900);
       }, 650);
     } catch {
       addingRef.current = false;
@@ -501,6 +510,7 @@ export function FeaturedProductCard({
             </div>
 
             {image1 && (
+              <div data-reveal-card-image className="absolute inset-0">
               <Image
                 src={image1}
                 alt={displayName}
@@ -508,15 +518,16 @@ export function FeaturedProductCard({
                 loader={canOptimizeCloudinaryImage(image1) ? cloudinaryImageLoader : undefined}
                 unoptimized={!canOptimizeCloudinaryImage(image1)}
                 sizes={grid ? "(max-width: 639px) 50vw, (max-width: 1279px) 40vw, 25vw" : "(max-width: 639px) 76vw, (max-width: 1023px) 33vw, 25vw"}
-                className="object-contain p-3 lg:p-5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.04]"
+                className={`${entrance.image} object-contain p-3 lg:p-5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.04]`}
               />
+              </div>
             )}
 
             {!image1 && (
               <span className="text-sm text-muted-foreground">Sin imagen</span>
             )}
 
-            <div className="pointer-events-none absolute bottom-3 left-3 right-14 z-10 text-left text-sm font-normal tracking-[-0.07em] sm:bottom-4 sm:left-4 sm:right-16 lg:text-base">
+            <div className={`${entrance.text} pointer-events-none absolute bottom-3 left-3 right-14 z-10 text-left text-sm font-normal tracking-[-0.07em] sm:bottom-4 sm:left-4 sm:right-16 lg:text-base`}>
             <h3 className="truncate leading-snug text-[#818181]">
               {displayName}
             </h3>

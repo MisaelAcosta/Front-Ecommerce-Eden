@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
-import { toast } from "sonner";
 import { useCart } from "@/hooks/use-cart";
 import { formatPrice } from "@/lib/formatPrice";
 import { Separator } from "@/components/ui/separator";
@@ -245,7 +244,6 @@ const Step02Data = ({ onContinue, onBack }: Props) => {
             if (checked && !isAuthenticated) {
               setUseAccount(false);
               setAccountHint("* Debes iniciar sesión para usar los datos de tu cuenta.");
-              toast.error("Inicia sesión para usar los datos de tu cuenta.");
               return;
             }
 

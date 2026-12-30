@@ -2,7 +2,6 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { toast } from "sonner";
 import type {
   CartLine,
   PrintQuoteCartLine,
@@ -42,29 +41,6 @@ const makeLineId = (line: CartLineInput) => {
   return `${line.productId}:${line.variantId}`;
 };
 
-const getCartToastDescription = (line: CartLine) => {
-  if (line.kind === "print-quote") {
-    return line.printQuote.fileName;
-  }
-
-  return line.variantName;
-};
-
-const notifyCartItemAdded = (line: CartLine, mode: "added" | "updated") => {
-  const title =
-    mode === "updated" ? "Cantidad actualizada" : "Agregado al carrito";
-
-  toast.success(title, {
-    description: getCartToastDescription(line),
-    action: {
-      label: "Ver carrito",
-      onClick: () => {
-        window.location.href = "/cart";
-      },
-    },
-  });
-};
-
 export const useCart = create(
   persist<CartState>(
     (set, get) => ({
@@ -73,7 +49,7 @@ export const useCart = create(
 
       clearLastAdded: () => set({ lastAddedItem: null }),
 
-      addItem: (line, options) => {
+      addItem: (line) => {
         const id = makeLineId(line);
         const items = get().items;
 
@@ -98,7 +74,6 @@ export const useCart = create(
             lastAddedItem: updated,
           });
 
-          if (options?.notify !== false) notifyCartItemAdded(updated, "updated");
           return;
         }
 
@@ -109,7 +84,6 @@ export const useCart = create(
           lastAddedItem: newItem,
         });
 
-        if (options?.notify !== false) notifyCartItemAdded(newItem, "added");
       },
 
       removeItem: (lineId) =>

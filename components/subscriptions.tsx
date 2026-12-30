@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { SubscriptionForm } from "@/components/subscription-form";
 import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
+import entrance from "@/components/animation_page/content-entrance.module.css";
 
 export default function Subscriptions() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -79,7 +80,7 @@ export default function Subscriptions() {
           fill
           unoptimized
           sizes="(min-width: 1350px) 1350px, 100vw"
-          className="absolute inset-0 size-full object-cover object-center"
+          className={`${entrance.image} absolute inset-0 size-full object-cover object-center`}
         />
         {/* El video solo se carga cerca de la sección y se pausa cuando queda lejos. */}
         {hasBeenNear && motionAllowed && !videoFailed && <video
@@ -120,7 +121,7 @@ export default function Subscriptions() {
           >
             <ScrollTextReveal text="Suscríbete" />
           </h2>
-          <p className="mt-3 max-w-[390px] text-center text-base leading-snug tracking-[-0.07em] text-white">
+          <p className={`${entrance.text} mt-3 max-w-[390px] text-center text-base leading-snug tracking-[-0.07em] text-white`}>
             Recibe ofertas exclusivas, descuentos especiales y entérate antes
             que nadie de nuestras nuevas colecciones.
           </p>

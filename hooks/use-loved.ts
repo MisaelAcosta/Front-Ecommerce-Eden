@@ -2,7 +2,6 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { toast } from "sonner";
 
 export type LovedProduct = {
   id: number;
@@ -20,24 +19,6 @@ type LovedState = {
   removeLoved: (id: number) => void;
 };
 
-const notifyLovedChange = (
-  product: LovedProduct,
-  status: "added" | "removed"
-) => {
-  toast(status === "added" ? "Agregado a favoritos" : "Quitado de favoritos", {
-    description: product.title,
-    action:
-      status === "added"
-        ? {
-            label: "Ver favoritos",
-            onClick: () => {
-              window.location.href = "/loved-product";
-            },
-          }
-        : undefined,
-  });
-};
-
 export const useLoved = create<LovedState>()(
   persist(
     (set, get) => ({
@@ -53,20 +34,14 @@ export const useLoved = create<LovedState>()(
             : [...get().items, product],
         });
 
-        notifyLovedChange(product, status);
         return status;
       },
 
       removeLoved: (id) => {
-        const product = get().items.find((p) => p.id === id);
-
         set({
           items: get().items.filter((p) => p.id !== id),
         });
 
-        if (product) {
-          notifyLovedChange(product, "removed");
-        }
       },
 
       isLoved: (id) => {

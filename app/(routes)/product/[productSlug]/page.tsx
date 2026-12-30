@@ -44,21 +44,16 @@ export default function Page() {
   const product = products[0];
 
   return (
-    // CONTENEDOR GENERAL
-    // En movil `px-0 py-0` elimina los bordes laterales y superiores de la ficha.
-    // Desde `sm` se recupera aire para tablet; en escritorio la galeria llega al borde izquierdo.
+    // La ficha controla sus propios márgenes para mantener el mismo espacio en cada tamaño.
     <SmoothScroll>
       <div
         className="
           relative mx-auto max-w-[1240px] px-0 py-0
-          sm:px-8 sm:py-18
-          lg:max-w-none lg:px-0 lg:py-0
+          lg:max-w-none
         "
       >
         {/* FICHA PRINCIPAL: galeria, informacion, variantes, favoritos y carrito. */}
-        <ScrollReveal delay={0.08}>
-          <InfoProduct product={product} variantsData={variantsResult ?? []} />
-        </ScrollReveal>
+        <InfoProduct product={product} variantsData={variantsResult ?? []} />
 
         {/* RECOMENDADOS: `pt-24` movil y `lg:pt-32` escritorio controlan la separacion. */}
         <ScrollReveal delay={0.12} className="pt-24 lg:pt-32">

@@ -30,10 +30,10 @@ const placeholder = "bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:
 
 const ProductDetailSkeleton = () => {
   return (
-    <div role="status" aria-label="Cargando producto" className="mx-auto w-full max-w-[1490px] px-4 pt-28 sm:px-8 lg:pt-44">
+    <div role="status" aria-label="Cargando producto" className="mx-auto w-full max-w-[1490px] px-4 pt-24 sm:px-8 lg:pt-36">
       <div aria-hidden="true" className="grid gap-8 lg:grid-cols-[minmax(0,800px)_minmax(0,570px)] lg:gap-16 xl:gap-24">
         <div>
-          <div className="relative aspect-square overflow-hidden rounded-[15px] bg-[#ededed]">
+          <div className="relative aspect-square overflow-hidden rounded-[10px] bg-[#ededed]">
             <Diamond aria-hidden="true" className="absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 text-[#454545] motion-reduce:[&_rect]:animate-none" />
             <LoadingSkeleton className={`absolute bottom-5 right-5 size-12 rounded-full ${placeholder}`} />
           </div>

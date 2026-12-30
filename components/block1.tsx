@@ -9,6 +9,7 @@ import { useGetFeaturedBlock1 } from "@/api/useGetFeaturedBlock1";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { canOptimizeCloudinaryImage, cloudinaryImageLoader } from "@/lib/media";
 import cursorStyles from "./hero-cursor.module.css";
+import entrance from "./animation_page/content-entrance.module.css";
 
 type MediaItem = {
   url?: string | null;
@@ -117,7 +118,7 @@ function HeroSlideVisual({
     sizes: "100vw",
     loader: canOptimizeCloudinaryImage(src) ? cloudinaryImageLoader : undefined,
     unoptimized: !canOptimizeCloudinaryImage(src),
-    className: "object-cover object-center",
+    className: `${entrance.image} object-cover object-center`,
   }).props;
   const mobileImage = mobileSrc ? imageProps(mobileSrc, mobileAlt || desktopAlt) : null;
   const desktopImage = desktopSrc ? imageProps(desktopSrc, desktopAlt || mobileAlt) : null;
@@ -139,7 +140,7 @@ function HeroSlideVisual({
           {title.toUpperCase()}
         </h2>
         {description && (
-          <p className="mt-2 max-w-2xl text-white/90 leading-none md:text-lg lg:text-xl">
+          <p className={`${entrance.text} mt-2 max-w-2xl text-white/90 leading-none md:text-lg lg:text-xl`}>
             {description}
           </p>
         )}

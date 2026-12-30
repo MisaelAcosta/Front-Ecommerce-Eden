@@ -10,6 +10,7 @@ import type { CategoryType } from "@/types/category";
 import { canOptimizeCloudinaryImage, cloudinaryImageLoader, toAbsUrl } from "@/lib/media";
 import { HomeCategoriesSkeleton } from "@/components/home-skeleton";
 import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
+import entrance from "@/components/animation_page/content-entrance.module.css";
 
 const categoryVisuals = [
   { key: "libros", label: "Libros", matches: ["libros", "libro"], image: "/category/figma-libros.png", icon: BookOpen },
@@ -77,7 +78,7 @@ export default function ChooseCategory() {
                   loader={canOptimizeCloudinaryImage(category.image) ? cloudinaryImageLoader : undefined}
                   unoptimized={!canOptimizeCloudinaryImage(category.image)}
                   sizes="(max-width: 767px) 100vw, (max-width: 1200px) 60vw, 724px"
-                  className={`object-cover transition-[filter,transform] duration-500 motion-reduce:transition-none ${active ? "" : "scale-105 blur-[4px]"}`}
+                  className={`${entrance.image} object-cover transition-[filter,transform] duration-500 motion-reduce:transition-none ${active ? "" : "scale-105 blur-[4px]"}`}
                 />
                 <div aria-hidden="true" className={`absolute inset-0 transition-colors duration-500 motion-reduce:transition-none ${active ? "bg-gradient-to-tr from-black/65 via-black/35 to-transparent" : "bg-black/40"}`} />
                 {!active && (
@@ -95,15 +96,15 @@ export default function ChooseCategory() {
                       <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
                     </span>
                   )}
-                  <h4 className="truncate text-2xl font-semibold leading-tight tracking-[-0.07em] lg:text-4xl">{category.label}</h4>
+                  <h4 className={`${entrance.text} truncate text-2xl font-semibold leading-tight tracking-[-0.07em] lg:text-4xl`}>{category.label}</h4>
                 </div>
 
                 {active ? (
                   <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3 text-white sm:bottom-6 sm:left-6 sm:right-6 lg:bottom-[29px] lg:left-[34px] lg:right-[34px]">
-                    {category.description && <p className="max-w-[323px] text-sm leading-snug tracking-[-0.07em] sm:text-base lg:text-xl">{category.description}</p>}
+                    {category.description && <p className={`${entrance.text} max-w-[323px] text-sm leading-snug tracking-[-0.07em] sm:text-base lg:text-xl`}>{category.description}</p>}
                     {category.href && (
                       <Link href={category.href} className="group/category-link ml-auto flex shrink-0 items-center gap-3 text-base font-medium tracking-[-0.07em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-xl">
-                        Ver más
+                        <span className={entrance.text}>Ver más</span>
                         <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-white text-black"><ArrowUpRight size={20} aria-hidden="true" className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/category-link:translate-x-0.5 motion-safe:group-hover/category-link:-translate-y-0.5" /></span>
                       </Link>
                     )}

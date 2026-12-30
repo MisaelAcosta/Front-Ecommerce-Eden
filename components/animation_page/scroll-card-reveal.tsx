@@ -28,7 +28,9 @@ export function ScrollCardReveal({ children, staggered = false, grid = false, pr
           : '[data-reveal-grid-card] > [data-slot="card"]'));
         for (let index = 0; index < cards.length; index += columns) {
           const row = cards.slice(index, index + columns);
-          gsap.fromTo(row, { opacity: 0.3, x: -18, filter: "blur(3px) brightness(1.08)" }, {
+          const images = row.flatMap((card) => Array.from(card.querySelectorAll("[data-reveal-card-image]")));
+          if (!images.length) continue;
+          gsap.fromTo(images, { opacity: 0.3, x: -18, filter: "blur(3px) brightness(1.08)" }, {
             opacity: 1,
             x: 0,
             filter: "blur(0px) brightness(1)",
@@ -53,7 +55,9 @@ export function ScrollCardReveal({ children, staggered = false, grid = false, pr
         const count = context.conditions?.mobile ? 2 : context.conditions?.tablet ? 3 : 4;
         const cards = Array.from(element.querySelectorAll('[data-slot="carousel-item"] > [data-slot="card"]')).slice(0, count);
         if (!cards.length) return;
-        gsap.fromTo(cards, { opacity: 0.3, x: -18, filter: "blur(3px) brightness(1.08)" }, {
+        const images = cards.flatMap((card) => Array.from(card.querySelectorAll("[data-reveal-card-image]")));
+        if (!images.length) return;
+        gsap.fromTo(images, { opacity: 0.3, x: -18, filter: "blur(3px) brightness(1.08)" }, {
           opacity: 1,
           x: 0,
           filter: "blur(0px) brightness(1)",

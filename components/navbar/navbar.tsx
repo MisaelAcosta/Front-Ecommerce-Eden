@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Bookmark, ShoppingCart } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { toast } from "sonner";
 import { LoginDialog } from "@/components/auth/login-dialog";
 import { CartSummaryPanel } from "@/app/(routes)/cart/components/cart-summary-panel";
 import ItemsMenuMobile from "@/components/navbar/items-menu-mobile";
@@ -80,9 +79,6 @@ const Navbar = () => {
 
         if (data.user && window.localStorage.getItem("eden-auth-event") === "login") {
           window.localStorage.removeItem("eden-auth-event");
-          toast.success("Sesion iniciada", {
-            description: "Bienvenido de vuelta a Eden.",
-          });
         }
       } catch (error) {
         console.error("Error obteniendo usuario actual:", error);
@@ -119,7 +115,7 @@ const Navbar = () => {
         >
           <button
             aria-label="Perfil"
-            className="cursor-pointer whitespace-nowrap rounded-full px-2 py-2 text-[12px] text-[#ADFE00] transition-colors duration-300 hover:text-[#C0FF01] lg:text-[16px]"
+            className="cursor-pointer whitespace-nowrap rounded-full px-2 py-2 text-[12px] text-white transition-colors duration-300 hover:text-white/70 lg:text-[16px]"
           >
             Mi cuenta
           </button>
@@ -131,7 +127,7 @@ const Navbar = () => {
       <LoginDialog>
         <button
           aria-label="Iniciar sesión"
-          className="cursor-pointer whitespace-nowrap rounded-full px-2 py-2 text-[12px] text-white/80 transition-colors duration-300 hover:text-[#C0FF01] lg:text-[16px]"
+          className="cursor-pointer whitespace-nowrap rounded-full px-2 py-2 text-[12px] text-white/80 transition-colors duration-300 hover:text-white lg:text-[16px]"
         >
           Ingresar
         </button>
@@ -140,7 +136,7 @@ const Navbar = () => {
   };
 
   // Renderiza el boton de carrito con o sin contador segun la cantidad de items.
- const renderCartButton = (iconClassName: string, countClassName: string) => {
+ const renderCartButton = (iconClassName: string, countClassName: string, neutral = false) => {
   const hasItems = cart.items.length > 0;
 
   return (
@@ -166,9 +162,9 @@ const Navbar = () => {
           className={cn(
             iconClassName,
             "shrink-0 translate-y-[0.5px] transition-colors duration-300",
-            isCartPage
-              ? "fill-current text-[#C0FF01]"
-              : "text-white/90 group-hover:text-[#C0FF01]"
+            neutral
+              ? isCartPage ? "fill-current text-white" : "text-white/90 group-hover:text-white"
+              : isCartPage ? "fill-current text-[#C0FF01]" : "text-white/90 group-hover:text-[#C0FF01]"
           )}
         />
 
@@ -248,8 +244,8 @@ const Navbar = () => {
                   className={cn(
                     "cursor-pointer rounded-full p-2 transition-colors duration-300",
                     isLovedPage
-                      ? "text-[#C0FF01]"
-                      : "text-white/80 hover:text-[#C0FF01]"
+                      ? "text-white"
+                      : "text-white/80 hover:text-white"
                   )}
                   onClick={handleGoLoved}
                 >
@@ -261,7 +257,7 @@ const Navbar = () => {
                 <div className="rounded-full px-2 py-1 text-white/90 
                 transition-colors duration-300 hover:bg-white/10 
                 hover:text-white">
-                  {renderCartButton("h-6 w-6", "text-xs font-semibold")}
+                  {renderCartButton("h-6 w-6", "text-xs font-semibold", true)}
                 </div>
               </div>
             </div>

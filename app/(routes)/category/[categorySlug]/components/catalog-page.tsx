@@ -7,12 +7,14 @@ import { useGetCategories } from "@/api/useGetCategories";
 import { useGetCategoryProduct } from "@/api/useGetCategoryProducts";
 import SmoothScroll from "@/components/animation_page/smooth-scroll";
 import { ScrollCardReveal } from "@/components/animation_page/scroll-card-reveal";
+import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { buildFeaturedProductCardData, FeaturedProductCard } from "@/components/featured-products";
 import { ProductCardSkeleton } from "@/components/skeleton-product";
 import { PriceRangeSlider } from "@/components/ui/price-range-slider";
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { CatalogCategoriesSkeleton, CatalogPaginationSkeleton, CatalogTitleSkeleton, CatalogToolbarSkeleton } from "./catalog-skeleton";
+import { CatalogCategoriesSkeleton, CatalogPaginationSkeleton, CatalogToolbarSkeleton } from "./catalog-skeleton";
+import entrance from "@/components/animation_page/content-entrance.module.css";
 
 type Sort = "default" | "price-asc" | "price-desc" | "recent";
 const sorts: { value: Sort; label: string }[] = [
@@ -42,6 +44,7 @@ export default function CatalogPage() {
 function CatalogContent() {
   const { categorySlug } = useParams<{ categorySlug: string }>();
   const router = useRouter();
+  const { navigateWithTransition } = useNavigationTransition();
   const searchParams = useSearchParams();
   const selectedSubcategory = searchParams.get("subcategoria");
   const [sub, setSub] = useState<{ category: string; slug: string } | null>(null);
@@ -164,7 +167,7 @@ function CatalogContent() {
         <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar..." className="w-full bg-transparent py-2 text-base outline-none placeholder:text-[#818181]" />
       </label>
       <nav aria-label="Categorías de productos" className="flex flex-col text-lg">
-        {categoriesLoading ? <CatalogCategoriesSkeleton /> : <>
+        {categoriesLoading ? <CatalogCategoriesSkeleton /> : <div className={`${entrance.text} flex flex-col`}>
         <button type="button" onClick={() => chooseCategory("todos-los-productos")} aria-pressed={categorySlug === "todos-los-productos" && !newest} className={`min-h-12 text-left ${categorySlug === "todos-los-productos" && !newest ? "text-black" : "text-[#818181]"}`}>{categorySlug === "todos-los-productos" && !newest && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-black align-middle" />}Todos los productos</button>
         <button type="button" onClick={() => chooseCategory("todos-los-productos", true)} aria-pressed={newest} className={`min-h-12 text-left ${newest ? "text-black" : "text-[#818181]"}`}>{newest && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-black align-middle" />}Novedades</button>
         {categoriesError && <p className="py-3 text-sm">No se pudieron cargar las categorías.</p>}
@@ -183,7 +186,7 @@ function CatalogContent() {
             </div>
           );
         })}
-        </>}
+        </div>}
       </nav>
       <fieldset>
         <legend className="mb-4 text-lg">Precio</legend>
@@ -216,7 +219,7 @@ function CatalogContent() {
     <SmoothScroll>
       <main className="bg-white pt-32 text-black tracking-[-0.07em] lg:pt-40">
         <div className="mx-auto max-w-[1600px] px-4 pb-24 sm:px-6 lg:px-10 lg:pb-32">
-          {initialLoading ? <CatalogTitleSkeleton /> : <h1 className="mb-12 text-center text-5xl font-medium leading-none sm:text-6xl lg:mb-20 lg:text-[96px]">Catálogo</h1>}
+          <h1 className={`${entrance.text} mb-12 text-center text-5xl font-medium leading-none sm:text-6xl lg:mb-20 lg:text-[96px]`}>Catálogo</h1>
           <div className="grid gap-8 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-16">
             <aside className="hidden lg:block">{filters}</aside>
             <div className="min-w-0">
@@ -241,7 +244,7 @@ function CatalogContent() {
                     </header>
                     <div className="min-h-0 overflow-y-auto px-5 py-5">
                       <nav aria-label="Categorías de productos" className="flex flex-col text-lg">
-                        {categoriesLoading ? <CatalogCategoriesSkeleton /> : <>
+                        {categoriesLoading ? <CatalogCategoriesSkeleton /> : <div className={`${entrance.text} flex flex-col`}>
                           <button type="button" onClick={() => chooseMobileCategory("todos-los-productos")} aria-current={categorySlug === "todos-los-productos" && !newest ? "page" : undefined} className={`min-h-12 text-left ${categorySlug === "todos-los-productos" && !newest ? "text-black" : "text-[#818181]"}`}>{categorySlug === "todos-los-productos" && !newest && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-black align-middle" />}Todos los productos</button>
                           <button type="button" onClick={() => chooseMobileCategory("todos-los-productos", true)} aria-current={newest ? "page" : undefined} className={`min-h-12 text-left ${newest ? "text-black" : "text-[#818181]"}`}>{newest && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rounded-full bg-black align-middle" />}Novedades</button>
                           {categoriesError && <p className="py-3 text-sm">No se pudieron cargar las categorías.</p>}
@@ -265,7 +268,7 @@ function CatalogContent() {
                               </div>
                             );
                           })}
-                        </>}
+                        </div>}
                       </nav>
                       <fieldset className="mt-8">
                         <legend className="mb-4 text-lg">Precio</legend>
@@ -283,7 +286,7 @@ function CatalogContent() {
                   </DrawerContent>
                 </Drawer>
               </div>
-              {initialLoading ? <CatalogToolbarSkeleton /> : <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              {initialLoading ? <CatalogToolbarSkeleton /> : <div className={`${entrance.text} mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2`}>
                 <p aria-live="polite" className="text-base text-[#818181]">{loading ? "Cargando productos..." : `${products.length} de ${total} ${total === 1 ? "producto" : "productos"}`}</p>
                 <div className="flex min-h-11 items-center gap-2 text-base">
                   <span>Ordenar por:</span>
@@ -312,7 +315,7 @@ function CatalogContent() {
               ) : (
                 <ScrollCardReveal grid>
                   <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
-                    {products.map((product) => <FeaturedProductCard key={product.id} grid clipReveal product={buildFeaturedProductCardData(product)} onOpenProduct={(slug) => { if (slug) router.push(`/product/${slug}`); }} />)}
+                    {products.map((product) => <FeaturedProductCard key={product.id} grid clipReveal product={buildFeaturedProductCardData(product)} onOpenProduct={(slug) => { if (slug) navigateWithTransition(`/product/${slug}`); }} />)}
                   </div>
                 </ScrollCardReveal>
               )}

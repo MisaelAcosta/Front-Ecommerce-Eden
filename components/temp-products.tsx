@@ -3,6 +3,7 @@
 import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 import { ScrollCardReveal } from "@/components/animation_page/scroll-card-reveal";
 import signStyles from "./promotion-sign.module.css";
+import entrance from "./animation_page/content-entrance.module.css";
 
 import { useGetTempProducts } from "@/api/useGetTempProducts";
 import { buildFeaturedProductCardData, QuickAddToCart, type FeaturedProductCardData } from "@/components/featured-products";
@@ -240,6 +241,7 @@ function TempProductCard({
         )}
 
         {image1 ? (
+          <span data-reveal-card-image className="absolute inset-0">
           <Image
             src={image1}
             alt={displayName}
@@ -247,8 +249,9 @@ function TempProductCard({
             sizes="(min-width: 768px) 50vw, 100vw"
             loader={canOptimizeCloudinaryImage(image1) ? cloudinaryImageLoader : undefined}
             unoptimized={!canOptimizeCloudinaryImage(image1)}
-            className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.02]"
+            className={`${entrance.image} object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.02]`}
           />
+          </span>
         ) : (
           <span className="flex h-full items-center justify-center text-sm text-muted-foreground">
             Sin imagen
@@ -262,7 +265,7 @@ function TempProductCard({
       />
       </div>
 
-      <div className="flex items-start justify-between gap-3 pt-3 text-left tracking-[-0.07em]">
+      <div className={`${entrance.text} flex items-start justify-between gap-3 pt-3 text-left tracking-[-0.07em]`}>
         <h3
           className="min-w-0 flex-1 pt-1 text-base leading-tight text-black sm:text-xl lg:text-2xl"
         >
@@ -324,8 +327,8 @@ const TempProducts = () => {
         </h3>
         {loading ? <LoadingSkeleton aria-hidden="true" className="h-4 w-48 rounded-[2px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /> : (
           <>
-            {formattedExpiryDates.length === 1 && <p className="text-sm tracking-[-0.07em] text-[#818181] sm:text-xl">Expira el {formattedExpiryDates[0]}</p>}
-            {formattedExpiryDates.length > 1 && <p className="text-sm tracking-[-0.07em] text-black sm:text-xl">Las ofertas expiran en fechas distintas</p>}
+            {formattedExpiryDates.length === 1 && <p className={`${entrance.text} text-sm tracking-[-0.07em] text-[#818181] sm:text-xl`}>Expira el {formattedExpiryDates[0]}</p>}
+            {formattedExpiryDates.length > 1 && <p className={`${entrance.text} text-sm tracking-[-0.07em] text-black sm:text-xl`}>Las ofertas expiran en fechas distintas</p>}
           </>
         )}
       </div>

@@ -3,7 +3,6 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { NavigationTransitionProvider } from "@/components/navigation-transition-provider";
 import { ThemeProvider } from "@/components/theme.provider";
-import { Toaster } from "@/components/ui/sonner";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -29,12 +28,18 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/icons/nuevo%20icono.png",
+        url: "/eden-icon-32.png",
         type: "image/png",
+        sizes: "32x32",
+      },
+      {
+        url: "/eden-icon-192.png",
+        type: "image/png",
+        sizes: "192x192",
       },
     ],
-    shortcut: "/icons/nuevo%20icono.png",
-    apple: "/icons/nuevo%20icono.png",
+    shortcut: "/eden-icon-32.png",
+    apple: "/eden-apple-touch-icon.png",
   },
 };
 
@@ -50,7 +55,6 @@ export default function RootLayout({
           <NavigationTransitionProvider>
             <SiteHeader />
             <main className="flex-1">{children}</main>
-            <Toaster />
             <SiteFooter />
           </NavigationTransitionProvider>
         </ThemeProvider>

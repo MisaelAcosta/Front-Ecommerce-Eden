@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Minus, Plus, X } from "lucide-react";
+import { RollingNumber } from "@/components/ui/microkit-rolling-number-stepper";
 import { useCart } from "@/hooks/use-cart";
 import type { CartLine } from "@/types/cart";
 import { formatPrice } from "@/lib/formatPrice";
@@ -99,11 +100,7 @@ const CartItem = ({ item }: CartItemProps) => {
                 <Minus size={14} />
               </button>
 
-              <span
-                className="w-6 text-center text-sm tabular-nums"
-              >
-                {item.qty}
-              </span>
+              <RollingNumber value={item.qty} className="w-6 text-center text-sm" />
 
               <button
                 onClick={() => incQty(item.id)}

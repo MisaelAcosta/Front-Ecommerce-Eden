@@ -13,6 +13,8 @@ import { useCartProductDetails } from "@/hooks/use-cart-product-details";
 import { cartProductTitle } from "@/lib/cart-product-details";
 import { canOptimizeCloudinaryImage, cloudinaryImageLoader } from "@/lib/media";
 import { SymmetricWave } from "@/components/symmetric-wave";
+import { RollingNumber } from "@/components/ui/microkit-rolling-number-stepper";
+import { onOpenCartSummary } from "@/lib/cart-summary-events";
 import summaryStyles from "./cart-summary-panel.module.css";
 import {
   Sheet,
@@ -89,7 +91,7 @@ function CartSummaryContent({
                   </div>
                   {item.kind === "product" && <div className="mt-3 flex items-center justify-end gap-1">
                     <button type="button" onClick={() => decQty(item.id)} disabled={item.qty <= 1} aria-label={`Reducir cantidad de ${item.variantName}`} className="group flex h-11 w-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-40"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e9e9e9] transition-colors group-enabled:group-hover:bg-[#d9d9d9]"><Minus size={14} /></span></button>
-                    <span className="min-w-5 text-center text-sm tabular-nums">{item.qty}</span>
+                    <RollingNumber value={item.qty} className="min-w-5 text-center text-sm" />
                     <button type="button" onClick={() => incQty(item.id)} aria-label={`Aumentar cantidad de ${item.variantName}`} className="group flex h-11 w-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-black"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e9e9e9] transition-colors group-hover:bg-[#d9d9d9]"><Plus size={14} /></span></button>
                   </div>}
                 </div>
@@ -152,7 +154,7 @@ function CartSummaryContent({
                     <p className="text-[15px] tabular-nums">{formatSummaryPrice(item.unitPrice * item.qty)}</p>
                     {item.kind === "product" && <div className="flex items-center gap-2">
                       <button type="button" onClick={() => decQty(item.id)} disabled={item.qty <= 1} aria-label={`Reducir cantidad de ${item.variantName}`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#eaeaea] transition-colors enabled:hover:bg-[#d9d9d9] focus-visible:outline-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-40"><Minus size={14} /></button>
-                      <span className="min-w-4 text-center text-sm tabular-nums">{item.qty}</span>
+                      <RollingNumber value={item.qty} className="min-w-4 text-center text-sm" />
                       <button type="button" onClick={() => incQty(item.id)} aria-label={`Aumentar cantidad de ${item.variantName}`} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#eaeaea] transition-colors hover:bg-[#d9d9d9] focus-visible:outline-2 focus-visible:outline-black"><Plus size={14} /></button>
                     </div>}
                   </div>
@@ -237,33 +239,53 @@ export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [continuing, setContinuing] = useState(false);
   const continuingRef = useRef(false);
+  const continueTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const desktopTriggerRef = useRef<HTMLDivElement>(null);
+  const mobileTriggerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const { navigateWithTransition } = useNavigationTransition();
   const trigger = children ?? <SummaryTriggerCard />;
 
   useEffect(() => {
+    if (continueTimerRef.current) clearTimeout(continueTimerRef.current);
     setDesktopOpen(false);
     setMobileOpen(false);
     setContinuing(false);
     continuingRef.current = false;
   }, [pathname]);
 
+  useEffect(() => {
+    const unsubscribe = onOpenCartSummary(() => {
+      if (desktopTriggerRef.current?.getClientRects().length) setDesktopOpen(true);
+      else if (mobileTriggerRef.current?.getClientRects().length) setMobileOpen(true);
+    });
+    return () => {
+      unsubscribe();
+      if (continueTimerRef.current) clearTimeout(continueTimerRef.current);
+    };
+  }, []);
+
   const handleContinue = () => {
     if (continuingRef.current) return;
-    if (pathname === "/cart") {
-      setDesktopOpen(false);
-      setMobileOpen(false);
-      return;
-    }
     continuingRef.current = true;
     setContinuing(true);
-    navigateWithTransition("/cart");
+    continueTimerRef.current = setTimeout(() => {
+      continueTimerRef.current = null;
+      if (pathname === "/cart") {
+        setDesktopOpen(false);
+        setMobileOpen(false);
+        setContinuing(false);
+        continuingRef.current = false;
+      } else {
+        navigateWithTransition("/cart");
+      }
+    }, 450);
   };
 
   return (
     <>
-      <div className="hidden lg:block">
-        <Sheet open={desktopOpen} onOpenChange={(open) => { setDesktopOpen(open); if (!open) { setContinuing(false); continuingRef.current = false; } }}>
+      <div ref={desktopTriggerRef} className="hidden lg:block">
+        <Sheet open={desktopOpen} onOpenChange={(open) => { setDesktopOpen(open); if (!open) { if (continueTimerRef.current) clearTimeout(continueTimerRef.current); setContinuing(false); continuingRef.current = false; } }}>
           <SheetTrigger asChild>{trigger}</SheetTrigger>
           <SheetContent
             side="right"
@@ -275,8 +297,8 @@ export function CartSummaryPanel({ children }: CartSummaryPanelProps) {
         </Sheet>
       </div>
 
-      <div className="lg:hidden">
-        <Drawer open={mobileOpen} onOpenChange={(open) => { setMobileOpen(open); if (!open) { setContinuing(false); continuingRef.current = false; } }} direction="bottom">
+      <div ref={mobileTriggerRef} className="lg:hidden">
+        <Drawer open={mobileOpen} onOpenChange={(open) => { setMobileOpen(open); if (!open) { if (continueTimerRef.current) clearTimeout(continueTimerRef.current); setContinuing(false); continuingRef.current = false; } }} direction="bottom">
           <DrawerTrigger asChild>{trigger}</DrawerTrigger>
           <DrawerContent aria-describedby={undefined} className="max-h-[86vh] overflow-hidden rounded-t-[10px] border-t-0 bg-white p-0 text-black [&>div:first-child]:hidden">
             <DrawerClose className="absolute right-4 top-4 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#eeeeee] text-black transition-colors hover:bg-[#dddddd]">
