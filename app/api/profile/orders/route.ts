@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { strapiAdminFetch } from "@/lib/strapi-admin";
-import { cartProductTitle } from "@/lib/cart-product-details";
 
 const STRAPI_URL = process.env.STRAPI_URL ?? process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:1338";
 
@@ -27,6 +26,7 @@ type StrapiOrderItem = {
   productNameSnapshot?: string | null;
   productSubtitleSnapshot?: string | null;
   categoryNameSnapshot?: string | null;
+  unitPrice?: number | null;
 };
 
 type StrapiOrder = {
@@ -37,6 +37,10 @@ type StrapiOrder = {
   orderNumber?: string | null;
   commerceOrder?: string | null;
   total?: number | null;
+  subtotal?: number | null;
+  shippingCost?: number | null;
+  paymentProvider?: string | null;
+  fulfillmentStatus?: string | null;
   statusOrder?: string | null;
   trackingNumber?: string | null;
   order_items?: Array<StrapiEntity<StrapiOrderItem>> | { data?: Array<StrapiEntity<StrapiOrderItem>> };
@@ -92,18 +96,13 @@ export async function GET() {
       "filters[statusOrder][$eq]": "PAID",
       "sort[0]": "createdAt:desc",
       "pagination[pageSize]": "20",
-      "fields[0]": "orderNumber",
-      "fields[1]": "commerceOrder",
-      "fields[2]": "createdAt",
-      "fields[3]": "paidAt",
-      "fields[4]": "total",
-      "fields[5]": "trackingNumber",
       "populate[order_items][fields][0]": "orderItemName",
       "populate[order_items][fields][1]": "variantNameSnapshot",
       "populate[order_items][fields][2]": "productNameSnapshot",
       "populate[order_items][fields][3]": "qty",
       "populate[order_items][fields][4]": "productSubtitleSnapshot",
       "populate[order_items][fields][5]": "categoryNameSnapshot",
+      "populate[order_items][fields][6]": "unitPrice",
     });
 
     const response = await strapiAdminFetch<StrapiListResponse<StrapiOrder>>(
@@ -123,11 +122,11 @@ export async function GET() {
 
     const orders = Array.from(uniqueOrders.values()).map((order) => {
       const items = unwrapRelationList(order.order_items).map((item) => ({
-        name: [
-          cartProductTitle(item.productNameSnapshot, item.variantNameSnapshot || "") || item.orderItemName || "Articulo",
-          item.productSubtitleSnapshot,
-          item.categoryNameSnapshot && `Categoría: ${item.categoryNameSnapshot}`,
-        ].filter(Boolean).join(" · "),
+        name: item.productNameSnapshot || item.orderItemName || item.variantNameSnapshot || "Artículo",
+        subtitle: item.productSubtitleSnapshot || "",
+        variant: item.productNameSnapshot ? item.variantNameSnapshot || "" : "",
+        category: item.categoryNameSnapshot || "",
+        unitPrice: item.unitPrice ?? null,
         qty: Number(item.qty || 1),
       }));
 
@@ -135,16 +134,19 @@ export async function GET() {
         id: order.orderNumber || order.commerceOrder || order.documentId || String(order.id ?? ""),
         date: order.paidAt || order.createdAt || null,
         total: Number(order.total || 0),
+        subtotal: order.subtotal ?? null,
+        shippingCost: order.shippingCost ?? null,
+        paymentProvider: order.paymentProvider || null,
+        deliveryStatus: order.fulfillmentStatus === "DELIVERED" || order.fulfillmentStatus === "COMPLETED"
+          ? "delivered"
+          : order.fulfillmentStatus === "PENDING_SHIPPING" ? "pending" : null,
         items,
         trackingNumber: order.trackingNumber?.trim() || null,
       };
     });
 
     return NextResponse.json({ ok: true, orders }, { status: 200 });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "No se pudieron cargar los pedidos";
-
-
+  } catch {
     return NextResponse.json(
       { ok: false, error: "No se pudo completar la solicitud.", orders: [] },
       { status: 500 }

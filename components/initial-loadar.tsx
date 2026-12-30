@@ -36,7 +36,7 @@ export function InitialLoadar() {
   if (!visible) return null;
 
   return (
-    <div className={styles.overlay} role="status" aria-label="Cargando la tienda">
+    <div className={styles.overlay} role="status" aria-label="Cargando la tienda" onAnimationEnd={(event) => { if (event.target === event.currentTarget) window.dispatchEvent(new Event("eden:page-revealed")); }}>
       <div className={styles.brand} aria-hidden="true">Eden</div>
       <div className={styles.line} aria-hidden="true">
         <ConveyorLoop trackLength={40} className={styles.conveyor} style={{ "--mask-color": "#fff" } as React.CSSProperties} />

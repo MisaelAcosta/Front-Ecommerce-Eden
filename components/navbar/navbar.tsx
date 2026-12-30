@@ -100,7 +100,7 @@ const Navbar = () => {
   // Triggers reutilizables para no duplicar la misma logica de sesion.
   const renderProfileButton = () => {
     if (loadingUser) {
-      return null;
+      return <span role="status" aria-label="Cargando cuenta" className="mx-2 block h-4 w-16 rounded-sm bg-white/30 animate-pulse motion-reduce:animate-none" />;
     }
 
     if (user) {

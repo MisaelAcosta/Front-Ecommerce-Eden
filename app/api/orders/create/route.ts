@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { strapiAdminFetch } from "@/lib/strapi-admin";
 import type { PrintQuoteSnapshot } from "@/types/print-quote";
 import { cartProductTitle } from "@/lib/cart-product-details";
+import { promotionalPrice } from "@/lib/promotion-price";
 
 type CreateOrderBody = {
   items: Array<{
@@ -73,6 +74,7 @@ type OrderPayload = {
     shippingCost: number;
     total: number;
     customerName: string;
+    customerEmail: string;
     phone: string;
     region: string | null;
     comuna: string | null;
@@ -210,6 +212,7 @@ export async function POST(req: Request) {
     const quantities = new Map<number, number>();
     for (const item of body.items) {
       if (!item || !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 50) throw new HttpError(400, "Cantidad invalida.");
+      const displayedPrice = item.unitPrice;
       if (item.printQuote) {
         const incoming = item.printQuote;
         const signed = verifyReceipt("quote", incoming.quoteToken || "");
@@ -251,15 +254,19 @@ export async function POST(req: Request) {
           "populate[product][fields][0]": "productName",
           "populate[product][fields][1]": "productName2",
           "populate[product][populate][category][fields][0]": "categoryName",
+          "populate[product][populate][sub_category][fields][0]": "categoryName",
+          "populate[promotions]": "*",
+          "populate[product][populate][promotions]": "*",
         });
-        const result = await strapiAdminFetch<{data:Array<{id:number;price:number;active:boolean;stock:number|null;sku:string;variantName:string;product?:{productName:string;productName2?:string|null;category?:{categoryName?:string|null}|null}|null} >}>(`/api/variants?${params}`);
+        const result = await strapiAdminFetch<{data:Array<{id:number;price:number;active:boolean;stock:number|null;sku:string;variantName:string;promotions?: Parameters<typeof promotionalPrice>[1];product?:{productName:string;productName2?:string|null;promotions?: Parameters<typeof promotionalPrice>[2];category?:{categoryName?:string|null}|null;sub_category?:{categoryName?:string|null}|null}|null} >}>(`/api/variants?${params}`);
         const variant = result.data?.[0];
         if (!variant || !variant.active || !Number.isFinite(Number(variant.price)) || Number(variant.price) <= 0 || (variant.stock !== null && Number(variant.stock) < quantity)) throw new HttpError(409, "Producto no disponible.");
-        item.unitPrice = Math.round(Number(variant.price));
+        item.unitPrice = promotionalPrice(Number(variant.price), variant.promotions, variant.product?.promotions);
         item.variantName = variant.variantName; item.productName = variant.product?.productName || variant.variantName;
-        item.productSubtitle = variant.product?.productName2 ?? ""; item.categoryName = variant.product?.category?.categoryName ?? "";
+        item.productSubtitle = variant.product?.productName2 ?? ""; item.categoryName = variant.product?.sub_category?.categoryName ?? variant.product?.category?.categoryName ?? "";
         item.sku = variant.sku; item.imageUrl = "";
       }
+      if (!Number.isSafeInteger(displayedPrice) || displayedPrice !== item.unitPrice) throw new HttpError(409, "El precio de un producto cambió. Elimínalo del carrito y agrégalo nuevamente antes de pagar.");
       trustedSubtotal += item.unitPrice * item.qty;
     }
     body.subtotal = trustedSubtotal;
@@ -285,6 +292,7 @@ export async function POST(req: Request) {
         shippingCost: Math.round(body.shippingCost),
         total: Math.round(body.total),
         customerName: body.step02.name?.trim() ?? "",
+        customerEmail: body.step02.email,
         phone,
         region,
         comuna,

@@ -58,11 +58,11 @@ export function ProfileInfoForm({ onBack, userId, initialProfile, onSaved }: Pro
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white">
       <header className="flex items-center gap-3 border-b border-black/10 px-5 py-5 pr-16">
-        <button type="button" onClick={onBack} aria-label="Volver al perfil" className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f2f2f2]"><ArrowLeft size={20} /></button>
+        <button type="button" onClick={onBack} aria-label="Volver al perfil" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[#f2f2f2]"><ArrowLeft size={20} /></button>
         <h2 className="text-xl font-medium">Datos de envío</h2>
         {initialProfile?.calle && <button type="button" onClick={() => { if (editing) setForm(saved); setEditing(!editing); setError(""); setMessage(""); }} className="ml-auto min-h-11 text-sm underline underline-offset-4">{editing ? "Cancelar" : "Editar"}</button>}
       </header>
-      <form onSubmit={submit} className="flex-1 space-y-5 overflow-y-auto px-5 py-6 sm:px-8">
+      <form onSubmit={submit} className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
         <p className="text-sm text-[#666]">Estos datos te ayudarán a completar tus próximos pedidos.</p>
         <fieldset disabled={!editing || saving} className="space-y-4 disabled:opacity-75">
           <FloatingInput id="profile-name" label="Nombre y apellido" autoComplete="name" value={form.nombre ?? ""} onChange={(e) => update("nombre", e.target.value)} />

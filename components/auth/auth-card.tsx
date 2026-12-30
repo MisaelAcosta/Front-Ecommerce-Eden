@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 
 type AuthCardProps = {
   title?: string;
@@ -23,7 +24,7 @@ export function AuthCard({
     >
       {title ? (
         <h1 className="text-[32px] font-semibold leading-tight sm:text-[40px]">
-          {title}
+          <ScrollTextReveal text={title} />
         </h1>
       ) : null}
 

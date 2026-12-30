@@ -76,29 +76,36 @@ test("order access cannot cross order identifiers or use a forged cookie",async(
 });
 test("order creation ignores browser totals and prices, validates quantity and issues a scoped cookie",async()=>{
  const writes=[];
+ let subCategory=null;
  const mockFetch=async(p,init)=>{
-   if(p.startsWith("/api/variants?"))return {data:[{id:1,active:true,price:1000,stock:5,variantName:"Rojo",sku:"SKU",product:{productName:"Bolter",productName2:"Warhammer",category:{categoryName:"Geek"}}}]};
+    if(p.startsWith("/api/variants?"))return {data:[{id:1,active:true,price:1000,stock:5,variantName:"Rojo",sku:"SKU",product:{productName:"Bolter",productName2:"Warhammer",category:{categoryName:"Geek"},sub_category:subCategory}}]};
   writes.push({p,body:JSON.parse(init.body)});
   return {data:p==="/api/orders"?{id:1,documentId:"doc1"}:{id:2,documentId:"item1"}};
  };
  const route=load("app/api/orders/create/route.ts",{
    "@/lib/security":security,"@/lib/strapi-admin":{strapiAdminFetch:mockFetch},
    "@/lib/cart-product-details":load("lib/cart-product-details.ts"),
+   "@/lib/promotion-price":load("lib/promotion-price.ts"),
   "@/lib/shipping":load("lib/shipping.ts"),
   "next/headers":{cookies:async()=>({get:()=>undefined,set:(k,v)=>jar.set(k,v)})},
   "next/server":{NextResponse:Response},
  });
-  const body={items:[{variantId:1,qty:2,unitPrice:1,productName:"Manipulado",productSubtitle:"Manipulado",categoryName:"Manipulado",variantName:"Manipulado"}],step02:{name:"Test",email:"test@example.com",rutBody:"12345678",rutDv:"9",phoneRest:"12345678"},step03:{region:"RM",comuna:"Santiago",calle:"Calle",numero:"1"},subtotal:2,shippingCost:0,total:2};
+  const body={items:[{variantId:1,qty:2,unitPrice:1000,productName:"Manipulado",productSubtitle:"Manipulado",categoryName:"Manipulado",variantName:"Manipulado"}],step02:{name:"Test",email:"test@example.com",rutBody:"12345678",rutDv:"9",phoneRest:"12345678"},step03:{region:"RM",comuna:"Santiago",calle:"Calle",numero:"1"},subtotal:2,shippingCost:0,total:2};
  const req=value=>new Request("https://eden.test/api/orders/create",{method:"POST",headers:{origin:"https://eden.test","content-type":"application/json"},body:JSON.stringify(value)});
  const response=await route.POST(req(body));assert.equal(response.status,200);
- assert.equal(writes[0].body.data.subtotal,2000);assert.equal(writes[0].body.data.shippingCost,2990);assert.equal(writes[0].body.data.total,4990);
+  assert.equal(writes[0].body.data.subtotal,2000);assert.equal(writes[0].body.data.shippingCost,3600);assert.equal(writes[0].body.data.total,5600);
+  assert.equal(writes[0].body.data.customerEmail,"test@example.com");
   assert.equal(writes[1].body.data.unitPrice,1000);
   assert.equal(writes[1].body.data.productNameSnapshot,"Bolter");
   assert.equal(writes[1].body.data.variantNameSnapshot,"Rojo");
   assert.equal(writes[1].body.data.productSubtitleSnapshot,"Warhammer");
   assert.equal(writes[1].body.data.categoryNameSnapshot,"Geek");
   assert.equal(writes[1].body.data.orderItemName,"Bolter — Rojo x2");
- assert.equal(security.verifyReceipt("checkout",jar.get("eden_checkout")).documentId,"doc1");
+  assert.equal(security.verifyReceipt("checkout",jar.get("eden_checkout")).documentId,"doc1");
+  subCategory={categoryName:"Figuras"};
+  assert.equal((await route.POST(req(body))).status,200);
+  assert.equal(writes[3].body.data.categoryNameSnapshot,"Figuras");
+  assert.equal((await route.POST(req({...body,items:[{variantId:1,qty:1,unitPrice:1}]}))).status,409);
  assert.equal((await route.POST(req({...body,items:[{variantId:1,qty:-1}]}))).status,400);
  assert.equal((await route.POST(req({...body,items:[{variantId:1,qty:6}]}))).status,409);
  assert.equal((await route.POST(req({...body,items:[{variantId:1,qty:1,printQuote:{quoteToken:"forged"}}]}))).status,403);
@@ -113,6 +120,63 @@ test("backend blocks direct private APIs, mail, query oracles, noncanonical path
  let reached=false;await middleware(ctx("/api/products"),async()=>{reached=true;});assert.equal(reached,true);
  reached=false;const trusted=ctx("/api/orders");trusted.get=k=>k==="x-eden-internal"?process.env.EDEN_INTERNAL_SECRET:"";
  await middleware(trusted,async()=>{reached=true;});assert.equal(reached,true);
+});
+test("shipping rates match all regions in the selector",()=>{
+ const {getShippingCost}=load("lib/shipping.ts");
+ const regions=JSON.parse(fs.readFileSync("regiones y comunas/comunas-regiones.json","utf8")).regiones;
+ const extremes=new Set(["Arica y Parinacota","Tarapacá","Antofagasta","Región Aisén del Gral. Carlos Ibáñez del Campo","Región de Magallanes y de la Antártica Chilena"]);
+ for(const {region} of regions){
+  const expected=region.includes("Metropolitana")?3600:extremes.has(region)?8990:4990;
+  assert.equal(getShippingCost(region).cost,expected,region);
+ }
+ assert.equal(getShippingCost(null).cost,0);
+});
+test("promotion price uses active variant promotions first and falls back to product",()=>{
+ const {promotionalPrice}=load("lib/promotion-price.ts");
+ const now=new Date("2026-01-01T12:00:00Z");
+ const promo=(value,extra={})=>({active:true,value,...extra});
+ assert.equal(promotionalPrice(10000,[promo(20),promo(30)],[promo(50)],now),7000);
+ assert.equal(promotionalPrice(10000,[promo(20,{endAt:"2025-01-01"})],[promo(0.5)],now),5000);
+ assert.equal(promotionalPrice(10000,[promo(2000)],null,now),8000);
+ assert.equal(promotionalPrice(10000,[promo(20,{active:false})],null,now),10000);
+});
+test("profile orders expose scoped fulfillment and payment details without private tokens",async()=>{
+ const originalFetch=global.fetch;
+ try {
+  global.fetch=async()=>Response.json({id:7});
+  let path="";
+  const route=load("app/api/profile/orders/route.ts",{
+   "next/server":{NextResponse:Response},
+   "next/headers":{cookies:async()=>({get:(name)=>name==="eden_jwt"?{value:"test-jwt"}:undefined})},
+   "@/lib/strapi-admin":{strapiAdminFetch:async(p)=>{path=p;return {data:[
+    {id:1,orderNumber:"A",total:13600,subtotal:10000,shippingCost:3600,paymentProvider:"FLOW",fulfillmentStatus:"DELIVERED",trackingNumber:"XYZ",flowToken:"private",order_items:[]},
+    {id:2,orderNumber:"B",total:5000,trackingNumber:null,order_items:[]},
+   ]}}},
+  });
+  const response=await route.GET();
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(new URLSearchParams(path.split("?")[1]).get("filters[customer][id][$eq]"),"7");
+  assert.equal(new URLSearchParams(path.split("?")[1]).get("filters[statusOrder][$eq]"),"PAID");
+  assert.equal(data.orders[0].deliveryStatus,"delivered");
+  assert.equal(data.orders[0].shippingCost,3600);
+  assert.equal(data.orders[1].deliveryStatus,null);
+  assert.equal(JSON.stringify(data).includes("private"),false);
+ } finally { global.fetch=originalFetch; }
+});
+test("subscription rejects injection and malformed payloads without contacting Strapi",async()=>{
+ const calls=[];
+ const route=load("app/api/subscriptions/route.ts",{
+  "@/lib/security":security,
+  "@/lib/strapi-admin":{strapiAdminFetch:async(p,init)=>{calls.push({p,init});return {data:[]}}},
+  "next/server":{NextResponse:Response},
+ });
+ const request=body=>new Request("https://eden.test/api/subscriptions",{method:"POST",headers:{origin:"https://eden.test","content-type":"application/json"},body:JSON.stringify(body)});
+ for(const body of [{email:"<script>@example.com"},{email:"a\r\nB@example.com"},{email:{"$ne":""}},{email:"test@example.com",admin:true},{email:"a..b@example.com"}])
+  assert.equal((await route.POST(request(body))).status,400);
+ assert.equal(calls.length,0);
+ assert.equal((await route.POST(request({email:" Test+news@Example.com "}))).status,200);
+ assert.equal(JSON.parse(calls[1].init.body).data.email,"test+news@example.com");
 });
 test("cart product identity handles missing data and avoids duplicate names",()=>{
  const {cartProductTitle,productCategoryName}=load("lib/cart-product-details.ts");

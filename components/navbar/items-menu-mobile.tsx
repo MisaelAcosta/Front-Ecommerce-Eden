@@ -198,7 +198,7 @@ export default function ItemsMenuMobile({ scrolled, onLogout }: ItemsMenuMobileP
                 animate={{ opacity: 1, scale: 1, rotate: 0 }}
                 exit={{ opacity: 0, scale: 0.95, rotate: -10 }}
                 transition={{ type: "spring", stiffness: 260, damping: 20 }}
-                className="absolute top-4 left-5 rounded-md p-2 text-white"
+                className="absolute top-4 left-5 cursor-pointer rounded-md p-2 text-white"
               >
                 <X className="h-6 w-6" />
               </motion.button>

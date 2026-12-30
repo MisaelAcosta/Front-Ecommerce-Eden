@@ -65,6 +65,7 @@ type ProductAttrs = {
   productName?: string | null;
   productName2?: string | null;
   category?: unknown;
+  sub_category?: unknown;
   variant?: string | null;
   slug?: string | null;
   price?: number | string | null;
@@ -224,7 +225,7 @@ export function buildFeaturedProductCardData(product: ProductType): FeaturedProd
     displayName,
     secondaryName,
     productSubtitle: attrs.productName2 ?? null,
-    categoryName: productCategoryName(attrs.category),
+    categoryName: productCategoryName(attrs.sub_category) ?? productCategoryName(attrs.category),
     productSlug,
     basePrice,
     finalPrice,

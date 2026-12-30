@@ -7,6 +7,7 @@ type Item = {
   productNameSnapshot?: string;
   productSubtitleSnapshot?: string;
   variantNameSnapshot?: string;
+  categoryNameSnapshot?: string;
   orderItemName?: string;
   qty?: number;
   lineTotal?: number;
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
     const query = new URLSearchParams();
     ["commerceOrder", "statusOrder", "orderNumber", "paidAt", "total", "subtotal", "shippingCost", "calle", "numero", "depto", "comuna", "region", "paymentProvider"]
       .forEach((field, index) => query.set(`fields[${index}]`, field));
-    ["productNameSnapshot", "productSubtitleSnapshot", "variantNameSnapshot", "orderItemName", "qty", "lineTotal"]
+    ["productNameSnapshot", "productSubtitleSnapshot", "variantNameSnapshot", "categoryNameSnapshot", "orderItemName", "qty", "lineTotal"]
       .forEach((field, index) => query.set(`populate[order_items][fields][${index}]`, field));
     const result = await strapiAdminFetch<{ data: ReceiptOrder }>(`/api/orders/${order.documentId}?${query}`);
     const data = result.data;
@@ -50,7 +51,9 @@ export async function GET(req: Request) {
       const item: Item = entry.attributes ?? entry;
       return {
         name: item.productNameSnapshot || item.variantNameSnapshot || item.orderItemName || "Producto",
-        subtitle: item.productSubtitleSnapshot || (item.productNameSnapshot ? item.variantNameSnapshot : "") || "",
+        subtitle: item.productSubtitleSnapshot || "",
+        variant: item.productNameSnapshot ? item.variantNameSnapshot || "" : "",
+        category: item.categoryNameSnapshot || "",
         quantity: item.qty ?? null,
         total: item.lineTotal ?? null,
       };

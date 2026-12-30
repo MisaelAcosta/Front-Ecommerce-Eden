@@ -88,6 +88,7 @@ export function ProfileSheet({
       {/* PANEL LATERAL: ancho total en movil y 380px desde tablet/escritorio. */}
       <SheetContent
         side="right"
+        data-lenis-prevent
         className="w-full gap-0 border-l-0 bg-white p-0 text-black tracking-[-0.07em] sm:w-[min(580px,100vw)] sm:max-w-[580px] [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-[#f2f2f2] [&>button]:p-2"
       >
         <SheetTitle className="sr-only">Mi cuenta</SheetTitle>

@@ -6,7 +6,7 @@ type StrapiListResponse = {
   data?: Array<{ id?: number }>;
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 
 export async function POST(request: Request) {
   try {
@@ -14,9 +14,13 @@ export async function POST(request: Request) {
     // Normaliza el valor antes de validar y guardar: evita duplicados por mayusculas
     // o espacios, por ejemplo "Correo@Ejemplo.com" vs "correo@ejemplo.com".
     const body = await jsonBody<{ email?: unknown }>(request, 2048);
-    const email = String(body?.email ?? "").trim().toLowerCase();
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => key !== "email") || typeof body.email !== "string") {
+      return NextResponse.json({ ok: false, error: "Ingresa un correo valido." }, { status: 400 });
+    }
+    const email = body.email.trim().toLowerCase();
 
-    if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    const local = email.split("@")[0];
+    if (email.length > 254 || local.length > 64 || local.startsWith(".") || local.endsWith(".") || local.includes("..") || !EMAIL_PATTERN.test(email)) {
       return NextResponse.json(
         { ok: false, error: "Ingresa un correo valido." },
         { status: 400 }

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { FloatingInput } from "./floating-input";
 import { AuthPendingSkeleton } from "./auth-skeleton";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 import {
   forgotPasswordAction,
   type ForgotState,
@@ -35,7 +36,7 @@ export function RecoverForm({ onSwitchToLogin }: RecoverFormProps) {
     <AuthCard title="Recupera tu contraseña">
       <div className="mt-1">
         <p className="text-base leading-snug text-[#6b6b6b]">
-          Ingresa tu correo y te enviaremos un enlace para recuperar tu contraseña.
+          <ScrollTextReveal text="Ingresa tu correo y te enviaremos un enlace para recuperar tu contraseña." />
         </p>
 
         <form action={formAction} className="mt-9">

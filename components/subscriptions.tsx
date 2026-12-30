@@ -90,6 +90,7 @@ export default function Subscriptions() {
           loop
           playsInline
           preload="metadata"
+          onLoadedMetadata={(event) => { event.currentTarget.playbackRate = 0.85; }}
           onLoadStart={() => setVideoReady(false)}
           onLoadedData={() => setVideoReady(true)}
           onError={() => setVideoFailed(true)}
@@ -121,9 +122,8 @@ export default function Subscriptions() {
           >
             <ScrollTextReveal text="Suscríbete" />
           </h2>
-          <p className={`${entrance.text} mt-3 max-w-[390px] text-center text-base leading-snug tracking-[-0.07em] text-white`}>
-            Recibe ofertas exclusivas, descuentos especiales y entérate antes
-            que nadie de nuestras nuevas colecciones.
+          <p className="mt-3 max-w-[390px] text-center text-base leading-snug tracking-[-0.07em] text-white">
+            <ScrollTextReveal text="Recibe ofertas exclusivas, descuentos especiales y entérate antes que nadie de nuestras nuevas colecciones." />
           </p>
 
           {/* FORMULARIO: conserva el envio a /api/subscriptions y Strapi. */}

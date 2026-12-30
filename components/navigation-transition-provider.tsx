@@ -73,6 +73,7 @@ export function NavigationTransitionProvider({ children }: PropsWithChildren) {
       animation.cancel();
       animationRef.current = null;
       isAnimatingRef.current = false;
+      window.dispatchEvent(new Event("eden:page-revealed"));
     };
   }, []);
 

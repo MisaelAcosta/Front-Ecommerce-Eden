@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { FloatingInput } from "./floating-input";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 import { Button } from "@/components/ui/button";
 import { AuthPendingSkeleton } from "./auth-skeleton";
 import { loginUserAction } from "@/components/data/actions/auth-actions";
@@ -45,8 +46,8 @@ export function LoginForm({
   return (
     <section className="mx-auto w-full text-black tracking-[-0.07em]">
       {/* ===== Bienvenida ===== */}
-      <h1 className="text-[40px] font-semibold leading-tight">Bienvenido</h1>
-      <p className="mt-1 text-base text-[#6b6b6b]">Por favor ingresa tus datos.</p>
+      <h1 className="text-[40px] font-semibold leading-tight"><ScrollTextReveal text="Bienvenido" /></h1>
+      <p className="mt-1 text-base text-[#6b6b6b]"><ScrollTextReveal text="Por favor ingresa tus datos." /></p>
       {/* ===== Formulario de inicio de sesión ===== */}
       <form action={formAction} className="mt-9">
         <div className="space-y-6">

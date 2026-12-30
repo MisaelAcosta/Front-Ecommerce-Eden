@@ -7,6 +7,7 @@ import { useGetCategories } from "@/api/useGetCategories";
 import { useGetCategoryProduct } from "@/api/useGetCategoryProducts";
 import SmoothScroll from "@/components/animation_page/smooth-scroll";
 import { ScrollCardReveal } from "@/components/animation_page/scroll-card-reveal";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { buildFeaturedProductCardData, FeaturedProductCard } from "@/components/featured-products";
 import { ProductCardSkeleton } from "@/components/skeleton-product";
@@ -219,7 +220,7 @@ function CatalogContent() {
     <SmoothScroll>
       <main className="bg-white pt-32 text-black tracking-[-0.07em] lg:pt-40">
         <div className="mx-auto max-w-[1600px] px-4 pb-24 sm:px-6 lg:px-10 lg:pb-32">
-          <h1 className={`${entrance.text} mb-12 text-center text-5xl font-medium leading-none sm:text-6xl lg:mb-20 lg:text-[96px]`}>Catálogo</h1>
+          <h1 className="mb-12 text-center text-5xl font-medium leading-none sm:text-6xl lg:mb-20 lg:text-[96px]"><ScrollTextReveal text="Catálogo" /></h1>
           <div className="grid gap-8 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-16">
             <aside className="hidden lg:block">{filters}</aside>
             <div className="min-w-0">

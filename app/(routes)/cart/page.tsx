@@ -4,6 +4,7 @@ import { useCart } from "@/hooks/use-cart";
 import CartItem from "./components/cart-item";
 import Summary from "./components/summary";
 import SmoothScroll from "@/components/animation_page/smooth-scroll";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 import { useSyncExternalStore } from "react";
 import { useCartWizard } from "@/hooks/use-cart-wizard";
 import { CartCheckoutSkeleton, CartOrderSkeleton } from "./components/cart-page-skeleton";
@@ -30,12 +31,12 @@ export default function Page() {
         <section>
           <header className="mb-10 pb-2 sm:mb-12">
             <h1 className="text-4xl font-bold leading-none text-black sm:text-5xl lg:text-[64px]">
-              Carrito
+              <ScrollTextReveal text="Carrito" />
             </h1>
           </header>
           <div className="mb-2 flex items-center justify-between border-b border-black/15 pb-3">
             <h2 className="text-lg font-medium text-black">
-              Tu pedido
+              <ScrollTextReveal text="Tu pedido" />
             </h2>
             
           </div>

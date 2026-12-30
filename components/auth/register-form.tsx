@@ -8,6 +8,7 @@ import { registerUserAction } from "@/components/data/actions/auth-actions";
 import { type RegisterState } from "@/components/data/actions/auth-state";
 import { Turnstile } from "./turnstile";
 import { AuthPendingSkeleton } from "./auth-skeleton";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 import {
   AuthCard,
   authLinkClassName,
@@ -43,7 +44,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
 
   return (
     <AuthCard title="Crea tu cuenta">
-      <p className="mt-1 text-base text-[#6b6b6b]">Compra más rápido, revisa tus pedidos y guarda tus datos de envío.</p>
+      <p className="mt-1 text-base text-[#6b6b6b]"><ScrollTextReveal text="Compra más rápido, revisa tus pedidos y guarda tus datos de envío." /></p>
       <form action={formAction} className="mt-6">
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <FloatingInput

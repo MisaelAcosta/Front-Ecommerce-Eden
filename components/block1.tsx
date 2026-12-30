@@ -10,6 +10,7 @@ import { useNavigationTransition } from "@/components/navigation-transition-prov
 import { canOptimizeCloudinaryImage, cloudinaryImageLoader } from "@/lib/media";
 import cursorStyles from "./hero-cursor.module.css";
 import entrance from "./animation_page/content-entrance.module.css";
+import { ScrollTextReveal } from "./animation_page/scroll-text-reveal";
 
 type MediaItem = {
   url?: string | null;
@@ -137,11 +138,11 @@ function HeroSlideVisual({
 
       <div className="absolute bottom-20 left-5 right-4 md:bottom-20 md:px-15">
         <h2 className="text-3xl font-black leading-none text-white md:text-5xl">
-          {title.toUpperCase()}
+          <ScrollTextReveal text={title.toUpperCase()} />
         </h2>
         {description && (
-          <p className={`${entrance.text} mt-2 max-w-2xl text-white/90 leading-none md:text-lg lg:text-xl`}>
-            {description}
+          <p className="mt-2 max-w-2xl text-white/90 leading-none md:text-lg lg:text-xl">
+            <ScrollTextReveal text={description} />
           </p>
         )}
       </div>

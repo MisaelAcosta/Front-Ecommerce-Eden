@@ -14,7 +14,7 @@ type ProfileMenuProps = {
 export function ProfileMenu({ user, profile, onChangeView, onLogout }: ProfileMenuProps) {
   const hasAddress = !!(profile?.calle && profile?.region && profile?.comuna);
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-white">
       <header className="relative flex min-h-[220px] flex-col justify-end overflow-hidden bg-[#004629] px-6 pb-8 text-white sm:px-8">
         <Image src="/profile-background.png" alt="" fill sizes="580px" className="object-cover" />
         <div className="relative">

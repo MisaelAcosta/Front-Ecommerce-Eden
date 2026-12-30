@@ -23,7 +23,7 @@ type Receipt = {
   subtotal: number | null;
   shipping: number | null;
   total: number | null;
-  items: { name: string; subtitle: string; quantity: number | null; total: number | null }[];
+  items: { name: string; subtitle: string; variant?: string; category?: string; quantity: number | null; total: number | null }[];
 };
 
 const money = (value: number | null) =>
@@ -106,7 +106,7 @@ export default function PaymentReceipt({ preview }: { preview?: Receipt }) {
                     <ul className="mt-4 divide-y divide-dashed divide-neutral-300">
                       {receipt.items.map((item, index) => (
                         <li key={index} className="flex justify-between gap-4 py-4 first:pt-0 last:pb-0">
-                          <div className="min-w-0"><p className="break-words font-semibold">{item.name}</p><p className="mt-1 text-sm text-neutral-600">{[item.subtitle, item.quantity != null ? `Cantidad: ${item.quantity}` : ""].filter(Boolean).join(" · ")}</p></div>
+                          <div className="min-w-0"><p className="break-words font-semibold">{item.name}</p><div className="mt-1 space-y-1 text-sm text-neutral-600">{item.subtitle && <p>{item.subtitle}</p>}{item.variant && <p>Opción: {item.variant}</p>}{item.category && <p>Categoría: {item.category}</p>}{item.quantity != null && <p>Cantidad: {item.quantity}</p>}</div></div>
                           {item.total != null && <span className="shrink-0 text-sm font-medium">{money(item.total)}</span>}
                         </li>
                       ))}

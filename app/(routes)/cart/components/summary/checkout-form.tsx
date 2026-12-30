@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ComponentProps, type FormEvent } from "react";
-import { UserRound } from "lucide-react";
+import { ScanText } from "lucide-react";
 import Image from "next/image";
 import { useCart } from "@/hooks/use-cart";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 import { useCartWizard } from "@/hooks/use-cart-wizard";
 import { getShippingCost } from "@/lib/shipping";
 import { formatPrice } from "@/lib/formatPrice";
@@ -116,16 +117,16 @@ export function CheckoutForm({ onPay, isPaying, error }: {
     <form onSubmit={handleSubmit} className="space-y-7 tracking-[-0.07em]">
       {session === "loading" && <div role="status" aria-label="Comprobando sesión" className="flex h-14 items-center rounded-[5px] bg-[#ededed] px-4"><SummarySkeleton aria-hidden="true" className="h-4 w-3/5 rounded-[3px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /></div>}
       {session === "authenticated" && <div>
-        <button type="button" onClick={loadAccount} disabled={loadingAccount} className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[5px] bg-[#f4f4f4] px-4 text-left text-sm text-black/70 hover:bg-[#ebebeb] disabled:opacity-50">
-          <UserRound size={20} aria-hidden="true" />
-          {loadingAccount ? "Cargando datos..." : "Usar datos y dirección de mi cuenta"}
+        <button type="button" onClick={loadAccount} disabled={loadingAccount} className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[5px] border border-black bg-white px-4 text-left text-sm font-medium text-black transition-colors hover:bg-black hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-wait disabled:opacity-50 motion-reduce:transition-none">
+          <ScanText size={20} className="shrink-0" aria-hidden="true" />
+          <span className="flex-1">{loadingAccount ? "Cargando datos..." : "Usar datos y dirección de mi cuenta"}</span>
         </button>
         {loadingAccount && <div role="status" aria-label="Cargando datos de la cuenta" className="mt-2 space-y-2"><SummarySkeleton aria-hidden="true" className="h-4 w-3/5 rounded-[3px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /><SummarySkeleton aria-hidden="true" className="h-4 w-2/5 rounded-[3px] bg-gradient-to-r from-[#bdbdbd] to-[#d3d3d3] motion-reduce:!animate-none" /></div>}
         {accountMessage && <p role="status" className="mt-2 text-sm text-black/70">{accountMessage}</p>}
       </div>}
 
       <fieldset className="space-y-2">
-        <legend className="mb-3 text-xl font-semibold">Contacto</legend>
+        <legend className="mb-3 text-xl font-semibold"><ScrollTextReveal text="Contacto" /></legend>
         <FloatingInput label="Nombre y apellido" id="checkout-name" autoComplete="name" required minLength={2} value={step02.name} onChange={(e) => setStep02({ name: e.target.value })} />
         <FloatingInput label="Correo electrónico" id="checkout-email" type="email" autoComplete="email" required value={step02.email} onChange={(e) => setStep02({ email: e.target.value })} />
         <div className="relative">
@@ -148,7 +149,7 @@ export function CheckoutForm({ onPay, isPaying, error }: {
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="mb-3 text-xl font-semibold">Dirección</legend>
+        <legend className="mb-3 text-xl font-semibold"><ScrollTextReveal text="Dirección" /></legend>
         <FloatingLocation label="Región" selected={!!step03.region}><RegionCombobox className={`h-14 rounded-[5px] border-transparent bg-[#f4f4f4] px-4 pb-1 pt-5 text-base text-black outline-none focus:border-black data-[state=open]:border-black ${!step03.region ? "[&>span]:invisible" : ""}`} value={step03.region} onChange={(region) => { setStep03({ region, comuna: null }); }} /></FloatingLocation>
         <FloatingLocation label="Comuna" selected={!!step03.comuna}><CommuneCombobox className={`h-14 rounded-[5px] border-transparent bg-[#f4f4f4] px-4 pb-1 pt-5 text-base text-black outline-none focus:border-black data-[state=open]:border-black disabled:opacity-50 ${!step03.comuna ? "[&>span]:invisible" : ""}`} region={step03.region} value={step03.comuna} onChange={(comuna) => setStep03({ comuna })} /></FloatingLocation>
         <FloatingInput label="Calle" id="checkout-street" autoComplete="address-line1" required minLength={3} value={step03.calle} onChange={(e) => setStep03({ calle: e.target.value })} />
@@ -161,7 +162,7 @@ export function CheckoutForm({ onPay, isPaying, error }: {
       </fieldset>
 
       <section>
-        <h2 className="mb-3 text-xl font-medium">Forma de envío</h2>
+        <h2 className="mb-3 text-xl font-medium"><ScrollTextReveal text="Forma de envío" /></h2>
         <div className="flex items-start gap-3 rounded-[5px] border border-black bg-[#f4f4f4] px-4 py-3">
           <span aria-hidden="true" className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-black">
             <span className="h-2 w-2 rounded-full bg-black" />
@@ -174,7 +175,7 @@ export function CheckoutForm({ onPay, isPaying, error }: {
         {!step03.region && <p className="mt-2 text-sm text-black/65">Selecciona una región para calcular el envío.</p>}
       </section>
       <section>
-        <h2 className="mb-3 text-xl font-medium">Método de pago</h2>
+        <h2 className="mb-3 text-xl font-medium"><ScrollTextReveal text="Método de pago" /></h2>
         <Image src="/flow_logo.avif" alt="Flow" width={90} height={50} unoptimized className="h-10 w-auto object-contain" />
       </section>
       <div className="space-y-3 border-t border-black/20 pt-4 text-base">

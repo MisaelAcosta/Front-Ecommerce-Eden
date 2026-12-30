@@ -10,9 +10,9 @@ import { formatPrice } from "@/lib/formatPrice";
 import { useNavigationTransition } from "@/components/navigation-transition-provider";
 import { SummarySkeleton } from "./summary-skeleton";
 import { useCartProductDetails } from "@/hooks/use-cart-product-details";
-import { cartProductTitle } from "@/lib/cart-product-details";
 import { canOptimizeCloudinaryImage, cloudinaryImageLoader } from "@/lib/media";
 import { SymmetricWave } from "@/components/symmetric-wave";
+import { ScrollTextReveal } from "@/components/animation_page/scroll-text-reveal";
 import { RollingNumber } from "@/components/ui/microkit-rolling-number-stepper";
 import { onOpenCartSummary } from "@/lib/cart-summary-events";
 import summaryStyles from "./cart-summary-panel.module.css";
@@ -69,7 +69,7 @@ function CartSummaryContent({
   if (mode === "mobile") {
     return (
       <div className="flex min-h-0 flex-col bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-6 text-black tracking-[-0.07em] sm:px-8">
-        <DrawerTitle className="shrink-0 pr-10 text-xl font-medium text-black">Resumen</DrawerTitle>
+        <DrawerTitle className="shrink-0 pr-10 text-xl font-medium text-black"><ScrollTextReveal text="Resumen" /></DrawerTitle>
         <div data-lenis-prevent className="mt-5 min-h-0 max-h-[min(32vh,260px)] overflow-y-auto overscroll-contain">
           {items.length === 0 ? (
             <p className="py-4 text-sm text-black/55">No hay productos en el carrito.</p>
@@ -81,10 +81,11 @@ function CartSummaryContent({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 pt-1 text-sm leading-snug">
                       {item.kind === "product" && !item.productName && productDetails[item.productSlug] === undefined ? <ProductNameSkeleton /> : (
-                        <p className="break-words text-[#7d7d7d]">{item.kind === "product" ? cartProductTitle(item.productName ?? productDetails[item.productSlug]?.productName, item.variantName) : item.variantName}</p>
+                        <p className="break-words text-[#7d7d7d]">{item.kind === "product" ? item.productName ?? productDetails[item.productSlug]?.productName ?? item.variantName : item.variantName}</p>
                       )}
                       {item.kind === "product" && (item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle) && <p className="break-words text-[#7d7d7d]">{item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle}</p>}
-                      {item.kind === "product" && (item.categoryName ?? productDetails[item.productSlug]?.categoryName) && <p className="break-words text-[#7d7d7d]">Categoría: {item.categoryName ?? productDetails[item.productSlug]?.categoryName}</p>}
+                      {item.kind === "product" && item.variantName && <p className="break-words text-[#7d7d7d]">Opción: {item.variantName}</p>}
+                      {item.kind === "product" && (productDetails[item.productSlug]?.categoryName ?? item.categoryName) && <p className="break-words text-[#7d7d7d]">Categoría: {productDetails[item.productSlug]?.categoryName ?? item.categoryName}</p>}
                       <p className="mt-1 font-medium text-black tabular-nums">{formatSummaryPrice(item.unitPrice * item.qty)}</p>
                     </div>
                     <button type="button" onClick={() => removeItem(item.id)} aria-label={`Eliminar ${item.variantName}`} className="-mt-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-black/60 transition-colors hover:bg-[#f1f1f1] focus-visible:outline-2 focus-visible:outline-black"><X size={15} /></button>
@@ -112,7 +113,7 @@ function CartSummaryContent({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-white px-[22px] pb-7 pt-14 text-black tracking-[-0.07em]">
-      <SheetTitle className="text-[40px] font-medium leading-none text-black">Resumen</SheetTitle>
+      <SheetTitle className="text-[40px] font-medium leading-none text-black"><ScrollTextReveal text="Resumen" /></SheetTitle>
       <div className="mt-12 min-h-0 flex-1 overflow-y-auto">
         <div className="divide-y divide-black/10">
           {items.length === 0 ? (
@@ -138,13 +139,14 @@ function CartSummaryContent({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 text-[15px] leading-snug">
                       {item.kind === "product" && !item.productName && productDetails[item.productSlug] === undefined ? <ProductNameSkeleton /> : (
-                        <p className="break-words">{item.kind === "product" ? cartProductTitle(item.productName ?? productDetails[item.productSlug]?.productName, item.variantName) : "Impresión 3D"}</p>
+                        <p className="break-words">{item.kind === "product" ? item.productName ?? productDetails[item.productSlug]?.productName ?? item.variantName : "Impresión 3D"}</p>
                       )}
                       {item.kind !== "product" && (
                         <p className="break-words text-[#878787]">{item.variantName}</p>
                       )}
                       {item.kind === "product" && (item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle) && <p className="break-words text-[#878787]">{item.productSubtitle ?? productDetails[item.productSlug]?.productSubtitle}</p>}
-                      {item.kind === "product" && (item.categoryName ?? productDetails[item.productSlug]?.categoryName) && <p className="break-words text-[#878787]">Categoría: {item.categoryName ?? productDetails[item.productSlug]?.categoryName}</p>}
+                      {item.kind === "product" && item.variantName && <p className="break-words text-[#878787]">Opción: {item.variantName}</p>}
+                      {item.kind === "product" && (productDetails[item.productSlug]?.categoryName ?? item.categoryName) && <p className="break-words text-[#878787]">Categoría: {productDetails[item.productSlug]?.categoryName ?? item.categoryName}</p>}
                     </div>
                     <button type="button" onClick={() => removeItem(item.id)} className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-[#f1f1f1] focus-visible:outline-2 focus-visible:outline-black" aria-label={`Eliminar ${item.variantName}`}>
                       <X size={15} />

@@ -13,7 +13,7 @@ export function useCartProductDetails(items: CartLine[]) {
     const controller = new AbortController();
     void Promise.all(slugs.split("|").map(async (slug) => {
       try {
-        const params = new URLSearchParams({ "filters[slug][$eq]": slug, "populate[0]": "category" });
+        const params = new URLSearchParams({ "filters[slug][$eq]": slug, "populate[0]": "category", "populate[1]": "sub_category" });
         const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products?${params}`, { signal: controller.signal });
         if (!response.ok) return [slug, null] as const;
         const json = await response.json();
@@ -23,7 +23,7 @@ export function useCartProductDetails(items: CartLine[]) {
         return [slug, {
           productName: typeof product.productName === "string" ? product.productName : null,
           productSubtitle: typeof product.productName2 === "string" ? product.productName2 : null,
-          categoryName: productCategoryName(product.category),
+          categoryName: productCategoryName(product.sub_category) ?? productCategoryName(product.category),
         }] as const;
       } catch {
         return [slug, null] as const;
