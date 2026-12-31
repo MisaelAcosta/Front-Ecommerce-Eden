@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 // ===== # Navbar | Assets =====
 // Un mismo logo para desktop y mobile; cada barra define solo su propio tamano.
-const EDEN_LOGO = "/icons/op/white_ilust.png";
+const EDEN_LOGO = "/white_ilust.png";
 
 const Navbar = () => {
   // ===== # Navbar | Hooks y contexto principal =====
@@ -191,7 +191,7 @@ const Navbar = () => {
         {/* ===== # Navbar Desktop ===== */}
         {/* Desktop: barra flotante tipo capsule inspirada en las referencias. */}
         <div className="hidden pt-4 lg:block">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6  rounded-[10px] border border-white/10 
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6  rounded-[10px] border border-white/10
           bg-[rgba(34,34,34,0.76)] px-6 py-3 text-white backdrop-blur-xs">
             {/* ---- Columna izquierda desktop: enlaces de navegacion ---- */}
             <div className="min-w-0">
@@ -254,8 +254,8 @@ const Navbar = () => {
 
                 <div className="h-5 w-px bg-white/15" />
 
-                <div className="rounded-full px-2 py-1 text-white/90 
-                transition-colors duration-300 hover:bg-white/10 
+                <div className="rounded-full px-2 py-1 text-white/90
+                transition-colors duration-300 hover:bg-white/10
                 hover:text-white">
                   {renderCartButton("h-6 w-6", "text-xs font-semibold", true)}
                 </div>
